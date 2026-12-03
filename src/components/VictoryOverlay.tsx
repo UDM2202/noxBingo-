@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import type { BingoCard } from '../types/game';
 import type { ShareResult } from '../hooks/useMultiplayer';
 import SharePanel from './SharePanel';
+import { formatTimeLeft, type HeldGuestPrize } from '../lib/guestPrize';
 interface VictoryOverlayProps {
   winningCardIndex: number | null;
   // Every card whose NOX number was drawn; each one earns a bonus.
@@ -38,8 +39,15 @@ interface VictoryOverlayProps {
   // Present only after a paid game, once the server has saved the result.
   shareResult?: ShareResult | null;
   onSetShareName?: (resultId: string, displayName: string, source: 'farcaster' | 'typed') => void;
+  // Free practice game (guest solo): the server never sends a payout
+  // message for these, so the payout box would spin forever.
+  isPractice?: boolean;
+  // Guest win in a free game: a held prize, claimed after signing up.
+  guestPrize?: HeldGuestPrize | null;
+  guestPrizeUnavailable?: string | null;
+  onClaimGuestPrize?: () => void;
 }
-function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, drawnBalls, onPlayAgain, onBackToLobby, isMultiplayerWinner, isMultiplayerLoser, winnerName, playerName, payoutSignature, payoutAmount, payoutError, noxBonusAmount, jackpotWon, jackpotAmount, jackpotSignature, jackpotError }: VictoryOverlayProps) {
+function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, drawnBalls, onPlayAgain, onBackToLobby, isMultiplayerWinner, isMultiplayerLoser, winnerName, playerName, payoutSignature, payoutAmount, payoutError, noxBonusAmount, jackpotWon, jackpotAmount, jackpotSignature, jackpotError, isPractice, guestPrize, guestPrizeUnavailable, onClaimGuestPrize }: VictoryOverlayProps) {
   const drawnNumbers = new Set(drawnBalls);
   const [isNewCodeRevealing, setIsNewCodeRevealing] = useState(false);
   const [revealedCode, setRevealedCode] = useState('');
@@ -52,10 +60,11 @@ function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, d
   const isNoWinner = !hasBingo && !hasBonus;
   // Only the actual multiplayer bingo winner gets a real on-chain
   // payout (nox-bonus-only isn't wired to a payout).
-  const showPayoutStatus = isMultiplayerWinner && hasBingo;
+  const showPayoutStatus = isMultiplayerWinner && hasBingo && !isPractice;
   // The jackpot is its own separate prize — only show this box to the
   // actual jackpot winner, same rule as the normal payout box above.
-  const showJackpotStatus = isMultiplayerWinner && hasBingo && jackpotWon;
+  const showGuestPrize = isPractice && isMultiplayerWinner && hasBingo && (!!guestPrize || !!guestPrizeUnavailable);
+  const showJackpotStatus = isMultiplayerWinner && hasBingo && jackpotWon && !isPractice;
   useEffect(() => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let iterations = 0;
@@ -245,6 +254,38 @@ function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, d
                   transition={{ duration: 1.2, repeat: Infinity }}
                 />
                 Sending your prize…
+              </p>
+            )}
+          </motion.div>
+        )}
+
+        {showGuestPrize && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.0 }}
+            style={{
+              marginBottom: '24px',
+              padding: '16px',
+              borderRadius: '12px',
+              background: guestPrize ? 'rgba(255,215,0,0.08)' : 'rgba(255,255,255,0.04)',
+              border: guestPrize ? '1px solid rgba(255,215,0,0.35)' : '1px solid rgba(255,255,255,0.1)',
+            }}>
+            {guestPrize ? (
+              <>
+                <p style={{ color: '#FFD700', fontWeight: 700, fontSize: '18px', marginBottom: '6px' }}>
+                  {coinEmoji} You won {guestPrize.amountOren.toLocaleString(undefined, { maximumFractionDigits: 2 })} OREN!
+                </p>
+                <p style={{ color: '#8B8BD4', fontSize: '13px', marginBottom: '14px' }}>
+                  Create an account and connect a wallet to claim it. Your prize is held for {formatTimeLeft(guestPrize.expiresAt)}.
+                </p>
+                <motion.button onClick={onClaimGuestPrize} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                  style={{ padding: '12px 24px', border: '1px solid rgba(255,215,0,0.6)', borderRadius: '10px', color: '#0B0B45', background: '#FFD700', cursor: 'pointer', fontWeight: 700, fontSize: '14px', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  Sign up to claim
+                </motion.button>
+              </>
+            ) : (
+              <p style={{ color: '#8B8BD4', fontSize: '13px' }}>
+                {guestPrizeUnavailable === 'daily_budget'
+                  ? "Today's guest prizes have all been won. Sign up and play a paid game to win OREN."
+                  : 'You already have a guest prize waiting. Sign up to claim it.'}
               </p>
             )}
           </motion.div>
