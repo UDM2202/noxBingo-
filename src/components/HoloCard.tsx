@@ -5,14 +5,10 @@ import NoxSeal from './NoxSeal';
 
 const COLUMN_HEADERS = ['B', 'I', 'N', 'G', 'O'] as const;
 
-// The grid is laid out on a fixed 44px cell + 6px gap, so the energy
-// line drawn behind near-complete rows/columns can be positioned exactly.
-const CELL = 44;
-const GAP = 6;
-const PITCH = CELL + GAP;
-const GRID_SIZE = CELL * 5 + GAP * 4;
-const center = (i: number) => i * PITCH + CELL / 2;
-const GRID_COLUMNS = `repeat(5, ${CELL}px)`;
+// The grid is laid out on a fixed cell + gap (44px + 6px by default,
+// scaled together by `cellSize`), so the energy line drawn behind
+// near-complete rows/columns can be positioned exactly.
+const DEFAULT_CELL = 44;
 
 // Spark directions for the burst when a number is called.
 const SPARK_ANGLES = [0, 60, 120, 180, 240, 300];
@@ -39,6 +35,12 @@ interface HoloCardProps {
   isWinning: boolean;
   victoryPhase: 'winning-cell' | 'card-scale' | 'caller-freeze' | 'overlay' | null;
   onCellClick: (row: number, col: number) => void;
+  // Cell size in px; everything else on the card scales with it.
+  cellSize?: number;
+  // Manual daubing: the cells ("row-col") the player has tapped. When
+  // given, only these (plus the free space) show as marked; when left
+  // out, every called number is marked automatically.
+  manualMarks?: Set<string>;
 }
 
 type Cell = BingoCard['grid'][number][number];
@@ -47,8 +49,15 @@ interface HotLine {
   index: number;
 }
 
-function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victoryPhase, onCellClick }: HoloCardProps) {
+function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victoryPhase, onCellClick, cellSize = DEFAULT_CELL, manualMarks }: HoloCardProps) {
   const reduce = useReducedMotion();
+  const CELL = cellSize;
+  const scale = CELL / DEFAULT_CELL;
+  const GAP = Math.round(6 * scale);
+  const PITCH = CELL + GAP;
+  const GRID_SIZE = CELL * 5 + GAP * 4;
+  const center = (i: number) => i * PITCH + CELL / 2;
+  const GRID_COLUMNS = `repeat(5, ${CELL}px)`;
   const cardLabel = 'Card ' + (cardIndex + 1);
 
   // cell.marked comes from the initial cards_dealt payload and is never
@@ -56,8 +65,10 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
   // sent on each draw) — so it can't be trusted mid-game. drawnNumbers,
   // on the other hand, genuinely accumulates every ball as it's called,
   // so deriving "marked" from that is what actually stays correct.
-  const cellMarked = (cell: Cell): boolean =>
-    cell.isFreeSpace || cell.marked || (typeof cell.value === 'number' && drawnNumbers.has(cell.value));
+  const cellMarked = (cell: Cell, row: number, col: number): boolean =>
+    manualMarks
+      ? cell.isFreeSpace || manualMarks.has(row + '-' + col)
+      : cell.isFreeSpace || cell.marked || (typeof cell.value === 'number' && drawnNumbers.has(cell.value));
 
   // Rows / columns that are exactly one number from winning. These get a
   // flowing gold line through them and a pulsing gold border on the single
@@ -71,9 +82,9 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
       let colMarked = 0;
       let colMissing = -1;
       for (let j = 0; j < 5; j++) {
-        if (cellMarked(card.grid[i][j])) rowMarked++;
+        if (cellMarked(card.grid[i][j], i, j)) rowMarked++;
         else rowMissing = j;
-        if (cellMarked(card.grid[j][i])) colMarked++;
+        if (cellMarked(card.grid[j][i], j, i)) colMarked++;
         else colMissing = j;
       }
       if (rowMarked === 4) {
@@ -138,8 +149,9 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
         {COLUMN_HEADERS.map((header) => (
           <div
             key={header}
+            style={{ fontSize: Math.round(14 * scale) }}
             className={`
-              text-sm font-bold tracking-wider
+              font-bold tracking-wider
               ${isWinning && victoryPhase === 'winning-cell'
                 ? 'text-gold'
                 : 'text-neon-primary/70'
@@ -196,7 +208,7 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
           {card.grid.map((row, rowIndex) =>
             row.map((cell, colIndex) => {
               const isFreeSpace = cell.isFreeSpace;
-              const isMarked = cellMarked(cell);
+              const isMarked = cellMarked(cell, rowIndex, colIndex);
               const isWinningCell = isWinning && victoryPhase === 'winning-cell' && isMarked;
               const isJustCalled = currentBall !== null && cell.value === currentBall;
               const isNoxCell = card.noxCell?.row === rowIndex && card.noxCell?.col === colIndex;
@@ -237,7 +249,7 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
                   }
                   className={`
                     relative flex items-center justify-center
-                    rounded-lg text-sm md:text-base font-mono font-bold
+                    rounded-lg font-mono font-bold
                     transition-colors duration-200 box-border
                     ${isFreeSpace || isMarked
                       ? 'cursor-default'
@@ -247,6 +259,7 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
                   style={{
                     width: CELL + 'px',
                     height: CELL + 'px',
+                    fontSize: Math.round(15 * scale),
                     padding: 0,
                     margin: 0,
                     ...litStyle,
@@ -288,14 +301,15 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
                       animate={{ scale: 1, rotate: 0, opacity: 1 }}
                       transition={{ type: 'spring', stiffness: 380, damping: 16 }}
                     >
-                      <NoxSeal size={40} plain={isNoxCell} dim={isFreeSpace} />
+                      <NoxSeal size={Math.round(40 * scale)} plain={isNoxCell} dim={isFreeSpace} />
                     </motion.span>
                   )}
 
                   {/* Cell content */}
                   {isFreeSpace ? (
                     <motion.span
-                      className="relative z-10 text-gold text-xs font-bold tracking-tight"
+                      className="relative z-10 text-gold font-bold tracking-tight"
+                      style={{ fontSize: Math.round(12 * scale) }}
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
                       transition={{ type: 'spring', stiffness: 400, damping: 15 }}
@@ -389,8 +403,8 @@ function HoloCard({ card, cardIndex, drawnNumbers, currentBall, isWinning, victo
                           style={{ background: '#FFD700', boxShadow: '0 0 6px rgba(255,215,0,0.9)' }}
                           initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
                           animate={{
-                            x: Math.cos((angle * Math.PI) / 180) * 28,
-                            y: Math.sin((angle * Math.PI) / 180) * 28,
+                            x: Math.cos((angle * Math.PI) / 180) * 28 * scale,
+                            y: Math.sin((angle * Math.PI) / 180) * 28 * scale,
                             opacity: 0,
                             scale: 0.3,
                           }}
