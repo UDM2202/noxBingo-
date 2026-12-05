@@ -14,6 +14,7 @@ import VictoryOverlay from '../components/VictoryOverlay';
 import CountdownOverlay from '../components/CountdownOverlay';
 import AudioSettings from '../components/AudioSettings';
 import { useAudio } from '../hooks/useAudio';
+import { useCardCellSize } from '../hooks/useCardCellSize';
 import { useAuth } from '../hooks/useAuth';
 import { useSolanaContract, getSolUsdPrice } from '../hooks/useSolanaContract';
 import { bundleOrenPrice, bundleSolPrice } from '../utils/cardBundles';
@@ -24,6 +25,33 @@ import { useWalletProof, walletProofErrorText } from '../hooks/useWalletProof';
 import { loadPendingPayment, savePendingPayment, clearPendingPayment, type PendingPayment } from '../utils/pendingPayment';
 import { loadSession, markResultSaved } from '../utils/gameSession';
 import { useWalletBalances, formatBalance } from '../hooks/useWalletBalances';
+
+// Manual daub marks for the game in progress. One entry, replaced by
+// the next game, so nothing builds up.
+const DAUB_MARKS_KEY = 'noxbingo-daub-marks';
+
+function loadManualMarks(gameKey: string): Record<string, Set<string>> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DAUB_MARKS_KEY) || 'null');
+    if (!saved || saved.game !== gameKey || typeof saved.marks !== 'object') return {};
+    const marks: Record<string, Set<string>> = {};
+    for (const [cardId, cells] of Object.entries(saved.marks)) {
+      if (Array.isArray(cells)) marks[cardId] = new Set(cells.filter((c): c is string => typeof c === 'string'));
+    }
+    return marks;
+  } catch {
+    return {};
+  }
+}
+
+function saveManualMarks(gameKey: string, marks: Record<string, Set<string>>) {
+  try {
+    const plain = Object.fromEntries(Object.entries(marks).map(([id, cells]) => [id, [...cells]]));
+    localStorage.setItem(DAUB_MARKS_KEY, JSON.stringify({ game: gameKey, marks: plain }));
+  } catch {
+    /* storage unavailable: marks just won't survive a reload */
+  }
+}
 
 function GameRoom() {
   const { roomCode } = useParams<{ roomCode: string }>();
@@ -256,6 +284,37 @@ function GameRoom() {
 
   const phase = (isMultiplayer ? multi.phase : soloState.phase) ;
   const cards = isMultiplayer ? multi.cards : soloState.cards;
+  // Sizes the bingo cells so the cards fit the screen (see the hook).
+  const cardRow = useCardCellSize(cards.length);
+
+  // Daubing: 'auto' marks every called number; 'manual' lets the player
+  // tap called numbers themselves. Display only: the server still spots
+  // the win either way. The choice is remembered on this device.
+  const [daubMode, setDaubMode] = useState<'auto' | 'manual'>(() => {
+    try {
+      return localStorage.getItem('noxbingo-daub-mode') === 'manual' ? 'manual' : 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+  // Cells the player has tapped, per card id, as "row-col". Saved for
+  // the current game only (room + card ids), so a reload or reconnect
+  // mid-game keeps them and a new game starts clean.
+  const [manualMarks, setManualMarks] = useState<Record<string, Set<string>>>({});
+  const marksGameKey = (multi.roomCode ?? '') + '|' + cards.map(c => c.id).join(',');
+  useEffect(() => {
+    setManualMarks(loadManualMarks(marksGameKey));
+  }, [marksGameKey]);
+
+  function toggleDaubMode() {
+    const next = daubMode === 'auto' ? 'manual' : 'auto';
+    setDaubMode(next);
+    try {
+      localStorage.setItem('noxbingo-daub-mode', next);
+    } catch {
+      /* storage unavailable: the choice just isn't remembered */
+    }
+  }
   const currentBall = isMultiplayer
     ? multi.currentBall
     : soloState.currentDrawIndex >= 0
@@ -1008,13 +1067,42 @@ function GameRoom() {
                 />
               </div>
               {drawnBalls.length > 0 && (
-                <div style={{ marginBottom: '10px' }}>
+                // Full width, so the sequence scrolls inside its own row
+                // instead of stretching the page sideways on phones.
+                <div style={{ marginBottom: '10px', width: '100%', display: 'flex', justifyContent: 'center' }}>
                   <DrawnSequence balls={drawnBalls} />
                 </div>
               )}
             </motion.div>
 
+            <div className="flex flex-col items-center gap-1" style={{ marginBottom: '10px' }}>
+              <button
+                onClick={toggleDaubMode}
+                aria-pressed={daubMode === 'manual'}
+                style={{
+                  padding: '6px 16px',
+                  borderRadius: '999px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  border: daubMode === 'manual' ? '1px solid rgba(255,215,0,0.5)' : '1px solid rgba(0,229,255,0.4)',
+                  background: daubMode === 'manual' ? 'rgba(255,215,0,0.08)' : 'rgba(0,229,255,0.08)',
+                  color: daubMode === 'manual' ? '#FFD700' : '#00E5FF',
+                  cursor: 'pointer',
+                }}
+              >
+                Daub: {daubMode === 'manual' ? 'Manual' : 'Auto'}
+              </button>
+              {daubMode === 'manual' && phase === 'playing' && (
+                <p style={{ color: '#8B8BD4', fontSize: '12px', textAlign: 'center' }}>
+                  Tap called numbers to mark them. Wins are still spotted automatically.
+                </p>
+              )}
+            </div>
+
             <motion.div
+              ref={cardRow.ref}
               className="flex justify-center gap-3 px-1 flex-wrap w-full"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1041,7 +1129,26 @@ function GameRoom() {
                       currentBall={currentBall}
                       isWinning={isWinner}
                       victoryPhase={victoryPhase}
-                      onCellClick={() => {}}
+                      onCellClick={(row, col) => {
+                        if (daubMode !== 'manual' || phase !== 'playing') return;
+                        const value = card.grid[row][col].value;
+                        if (typeof value !== 'number' || !drawnBalls.includes(value)) return;
+                        const key = row + '-' + col;
+                        if (manualMarks[card.id]?.has(key)) return;
+                        const next = { ...manualMarks, [card.id]: new Set(manualMarks[card.id]).add(key) };
+                        setManualMarks(next);
+                        saveManualMarks(marksGameKey, next);
+                        play('daub');
+                      }}
+                      cellSize={cardRow.cell}
+                      /* Once the game ends every called number is shown,
+                         so the winning line lights up even if a number
+                         was missed. */
+                      manualMarks={
+                        daubMode === 'manual' && phase === 'playing'
+                          ? manualMarks[card.id] ?? new Set<string>()
+                          : undefined
+                      }
                     />
                   </motion.div>
                 );

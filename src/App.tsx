@@ -20,6 +20,7 @@ import Lobby from './pages/Lobby'
 import Auth from './pages/Auth'
 import ClaimPrize from './pages/ClaimPrize'
 import Leaderboard from './pages/Leaderboard'
+import About from './pages/About'
 import GameRoom from './pages/GameRoom'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
@@ -265,6 +266,7 @@ function App() {
               <Route path="/auth" element={<Auth />} />
               <Route path="/claim" element={<ClaimPrize />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
+              <Route path="/about" element={<About />} />
               <Route path="/room/:roomCode" element={<GameRoom />} />
               <Route path="/admin" element={<AdminLogin />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
