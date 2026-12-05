@@ -13,6 +13,11 @@ const OREN_MINT = new PublicKey('6EqY4SZKesXPzVJD3BhdFszYqnossy6t1gU43GSBqkQs');
 // Same address the server pays winners from — public knowledge, safe
 // to hardcode (it's just where the money goes, not a secret).
 export const TREASURY_WALLET = new PublicKey('Gahk26BjGG5BQR8AbRVwb3CSTh5rJquyZxN4cHR44sVz');
+// 20% of every OREN ticket/fee goes to this burn wallet; the other 80%
+// goes to the treasury. The server checks both parts of the split, so
+// this address and BURN_PERCENT must match server/src/solana.ts.
+export const BURN_WALLET = new PublicKey('FTNs3SYMQcriSvQh7xRyd2yoj4d4bhdrpsVMmREVYkQd');
+const BURN_PERCENT = 20n;
 const DECIMALS = 8;
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -56,8 +61,8 @@ export function useSolanaContract() {
   };
 
   /**
-   * Player signs and sends their own OREN transfer to the treasury
-   * wallet as the room's entry fee. Returns the tx signature, which
+   * Player signs and sends their own OREN entry fee: 80% to the
+   * treasury and 20% to the burn wallet, in one transaction. Returns the tx signature, which
    * gets sent to the server for independent on-chain verification —
    * the server never trusts this call's success on its own.
    */
@@ -68,17 +73,32 @@ export function useSolanaContract() {
       const playerAta = await getAssociatedTokenAddress(OREN_MINT, publicKey);
       const treasuryAta = await getAssociatedTokenAddress(OREN_MINT, TREASURY_WALLET);
 
+      const burnAta = await getAssociatedTokenAddress(OREN_MINT, BURN_WALLET);
+
       const tx = new Transaction();
 
-      const treasuryAtaInfo = await connection.getAccountInfo(treasuryAta);
+      const [treasuryAtaInfo, burnAtaInfo] = await Promise.all([
+        connection.getAccountInfo(treasuryAta),
+        connection.getAccountInfo(burnAta),
+      ]);
       if (!treasuryAtaInfo) {
         tx.add(createAssociatedTokenAccountInstruction(publicKey, treasuryAta, TREASURY_WALLET, OREN_MINT));
       }
+      if (!burnAtaInfo) {
+        tx.add(createAssociatedTokenAccountInstruction(publicKey, burnAta, BURN_WALLET, OREN_MINT));
+      }
 
+      // Same rounding as the server: burn share rounded down, the
+      // treasury gets the rest, so the two always add up to the full fee.
       const rawAmount = BigInt(Math.round(amountUiTokens * 10 ** DECIMALS));
+      const burnRaw = (rawAmount * BURN_PERCENT) / 100n;
+      const treasuryRaw = rawAmount - burnRaw;
       tx.add(
-        createTransferCheckedInstruction(playerAta, OREN_MINT, treasuryAta, publicKey, rawAmount, DECIMALS)
+        createTransferCheckedInstruction(playerAta, OREN_MINT, treasuryAta, publicKey, treasuryRaw, DECIMALS)
       );
+      if (burnRaw > 0n) {
+        tx.add(createTransferCheckedInstruction(playerAta, OREN_MINT, burnAta, publicKey, burnRaw, DECIMALS));
+      }
 
       const signature = await sendTransaction(tx, connection);
       await connection.confirmTransaction(signature, 'confirmed');

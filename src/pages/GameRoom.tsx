@@ -21,9 +21,7 @@ import { bundleOrenPrice, bundleSolPrice } from '../utils/cardBundles';
 import { getLetterForNumber } from '../utils/gameLogic';
 import NoxLoader from '../components/NoxLoader';
 import { useAppEnv, FARCASTER_WALLET_NAME } from '../appEnv';
-import { sdk } from '@farcaster/miniapp-sdk';
-import { normaliseSignature, describeSignature, bytesToBase64, checkSignature, type CandidateKey } from '../utils/walletSignature';
-import { PublicKey } from '@solana/web3.js';
+import { useWalletProof, walletProofErrorText } from '../hooks/useWalletProof';
 import { loadPendingPayment, savePendingPayment, clearPendingPayment, type PendingPayment } from '../utils/pendingPayment';
 import { loadSession, markResultSaved } from '../utils/gameSession';
 import { useWalletBalances, formatBalance } from '../hooks/useWalletBalances';
@@ -77,7 +75,7 @@ function GameRoom() {
 
   const { state: soloState, dispatch, deployCards } = useGameReducer();
   const multi = useMultiplayer({ resumeSession });
-  const { publicKey, connect, connecting, wallet, wallets, select, signMessage } = useWallet();
+  const { publicKey, connect, connecting, wallet, wallets, select } = useWallet();
   // Decided by WHERE the app is running (set once in App.tsx), not by the
   // URL. Inside Farcaster every room page uses the Farcaster wallet, and
   // the normal multi-wallet picker is never shown.
@@ -103,6 +101,7 @@ function GameRoom() {
       console.error('Farcaster wallet connect failed:', err);
     }
   }
+  const { signChallenge } = useWalletProof();
   const { payEntryFee, payEntryFeeSol } = useSolanaContract();
   const walletBalances = useWalletBalances();
   const [payingFee, setPayingFee] = useState(false);
@@ -218,81 +217,18 @@ function GameRoom() {
 
   async function verifyWallet() {
     if (!publicKey || !multi.walletChallenge) return;
-    if (!isFarcasterMiniApp && !signMessage) {
-      setWalletProofError('This wallet cannot sign messages, so it cannot be verified. Try Phantom or Solflare.');
-      return;
-    }
     setVerifyingWallet(true);
     setWalletProofError(null);
     try {
-      const message = new TextEncoder().encode(multi.walletChallenge);
-      let sig: Uint8Array;
-      let signingAddress = publicKey.toBase58();
-      if (isFarcasterMiniApp) {
-        // Ask Farcaster directly and decode its signature ourselves. The
-        // Farcaster wallet package assumes a base64 signature; when the
-        // real format differs, the bytes come out wrong and the server
-        // rejects every attempt, which is what kept players stuck here.
-        const provider = await sdk.wallet.getSolanaProvider();
-        if (!provider) {
-          setWalletProofError('Farcaster did not provide a Solana wallet, so this wallet cannot be verified.');
-          return;
-        }
-        // Ask Farcaster which address it signs with right now. It can
-        // differ from the address the app connected to (for example when
-        // the account has both an embedded wallet and a linked wallet).
-        let hostAddress: string | null = null;
-        try {
-          const res = await provider.request({ method: 'connect' });
-          hostAddress = res?.publicKey ?? null;
-        } catch (err) {
-          console.warn('Farcaster connect lookup failed:', err);
-        }
-
-        const { signature } = await provider.signMessage(multi.walletChallenge);
-
-        // Check the signature on the device against both addresses. If one
-        // reading of it verifies against the exact challenge, send that.
-        // The result is logged to the console for troubleshooting.
-        const keys: CandidateKey[] = [{ label: 'app', bytes: publicKey.toBytes() }];
-        if (hostAddress && hostAddress !== publicKey.toBase58()) {
-          try {
-            keys.push({ label: 'farcaster', bytes: new PublicKey(hostAddress).toBytes() });
-          } catch {
-            console.warn('Farcaster returned an invalid address:', hostAddress);
-          }
-        }
-        const check = await checkSignature(signature, multi.walletChallenge, keys);
-        console.log('Farcaster signature check:', check.summary);
-
-        const decoded = check.plainSignature ?? normaliseSignature(signature, message);
-        if (!decoded) {
-          console.error('Unreadable Farcaster signature:', describeSignature(signature));
-          setWalletProofError('Farcaster returned a signature NoxBingo could not read. Please try again.');
-          return;
-        }
-        sig = decoded;
-        // The signature proves ownership of whichever address signed it, so
-        // verify that address with the server.
-        if (check.plainKeyLabel === 'farcaster' && hostAddress) {
-          signingAddress = hostAddress;
-        }
-      } else {
-        sig = await signMessage!(message);
-      }
-      setVerifiedSigningAddress(signingAddress);
-      multi.setWallet(signingAddress, bytesToBase64(sig));
+      const proof = await signChallenge(multi.walletChallenge);
+      setVerifiedSigningAddress(proof.address);
+      multi.setWallet(proof.address, proof.signature);
     } catch (err) {
       console.error('Wallet verification failed:', err);
       // Show the wallet's own reason (shortened). Inside Farcaster there is
       // no console to check on a phone, so this is the only way to see why
       // a signature request failed.
-      const reason = (err instanceof Error ? err.message : String(err)).trim().slice(0, 160);
-      setWalletProofError(
-        reason && !/reject|cancel|denied|declined/i.test(reason)
-          ? `Wallet verification failed: ${reason}`
-          : 'Wallet verification was cancelled. Tap "Verify wallet" to try again.'
-      );
+      setWalletProofError(walletProofErrorText(err, 'Tap "Verify wallet" to try again.'));
     } finally {
       setVerifyingWallet(false);
     }
@@ -1239,6 +1175,10 @@ function GameRoom() {
             onPlayAgain={handlePlayAgain}
             onBackToLobby={handleBackToLobby}
             isMultiplayerWinner={isMultiplayerWinner}
+            isPractice={isPractice}
+            guestPrize={multi.guestPrize}
+            guestPrizeUnavailable={multi.guestPrizeUnavailable}
+            onClaimGuestPrize={() => navigate('/claim')}
             isMultiplayerLoser={isMultiplayerLoser}
             winnerName={winnerName}
             playerName={playerName}
