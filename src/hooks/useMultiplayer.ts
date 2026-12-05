@@ -160,6 +160,8 @@ function roomDefaults() {
     jackpotError: null,
     practice: false,
     shareResult: null as ShareResult | null,
+    guestPrize: null as HeldGuestPrize | null,
+    guestPrizeUnavailable: null as string | null,
   };
 }
 
@@ -417,7 +419,7 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
               };
             }
             case 'cards_dealt':
-              return { ...prev, cards: message.cards, phase: 'playing', currentBall: null, drawnBalls: [], shareResult: null };
+              return { ...prev, cards: message.cards, phase: 'playing', currentBall: null, drawnBalls: [], shareResult: null, guestPrize: null, guestPrizeUnavailable: null };
             case 'ball_drawn':
               return { ...prev, currentBall: message.ball, currentLetter: message.letter, drawnBalls: [...prev.drawnBalls, message.ball] };
             case 'bingo':
@@ -497,6 +499,10 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
               if (!current || current.resultId !== message.resultId) return prev;
               return { ...prev, shareResult: { ...current, nameSaved: true } };
             }
+            case 'guest_prize':
+              return guestPrize ? { ...prev, guestPrize, guestPrizeUnavailable: null } : prev;
+            case 'guest_prize_unavailable':
+              return { ...prev, guestPrizeUnavailable: typeof message.reason === 'string' ? message.reason : 'limit_reached' };
             case 'wallet_challenge':
               return { ...prev, walletChallenge: message.message };
             case 'error':
