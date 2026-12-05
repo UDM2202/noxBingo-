@@ -1,12 +1,17 @@
 ﻿import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 function Auth() {
   const navigate = useNavigate();
   const { signIn, signUp, user } = useAuth();
-  const [isLogin, setIsLogin] = useState(true);
+  const [searchParams] = useSearchParams();
+  // Where to go after signing in, e.g. back to /claim for a guest prize.
+  // Only same-site paths, so the link can't send players elsewhere.
+  const nextParam = searchParams.get('next');
+  const next = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/';
+  const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -14,12 +19,12 @@ function Auth() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Redirect to lobby when user logs in
+  // Redirect when the user logs in
   useEffect(() => {
     if (user) {
-      navigate('/');
+      navigate(next);
     }
-  }, [user, navigate]);
+  }, [user, navigate, next]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,7 +48,16 @@ function Auth() {
         setSuccess('Account created! Signing you in...');
         // Auto sign in after signup
         setTimeout(async () => {
-          await signIn(email, password);
+          const signedIn = await signIn(email, password);
+          if (signedIn.error) {
+            // Usually the project asks new accounts to confirm their email.
+            setSuccess('');
+            setError(/confirm/i.test(signedIn.error)
+              ? 'Check your email to confirm your account, then sign in here.' + (next === '/claim' ? ' Your prize stays saved on this device.' : '')
+              : signedIn.error);
+            setIsLogin(true);
+            setLoading(false);
+          }
         }, 500);
       }
     }

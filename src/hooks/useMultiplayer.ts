@@ -3,6 +3,7 @@ import type { BingoCard } from '../types/game';
 import { CARD_BUNDLES, DEFAULT_OREN_TO_GBP_RATE, DEFAULT_GBP_TO_USDT_RATE, type CardBundle } from '../utils/cardBundles';
 import { supabase } from '../lib/supabase';
 import { saveSession, updateSession, clearSession, type StoredSession, type GameMode } from '../utils/gameSession';
+import { saveGuestPrize, type HeldGuestPrize } from '../lib/guestPrize';
 type ServerMessage = {
   type: string;
   [key: string]: any;
@@ -106,6 +107,12 @@ type MultiplayerState = {
   // This player's result from the last paid game, ready to share.
   // Written by the server, so the amount can't be faked.
   shareResult: ShareResult | null;
+  // A guest's win in a free game: a real prize the server holds until the
+  // guest signs up and claims it. Also saved to localStorage on arrival.
+  guestPrize: HeldGuestPrize | null;
+  // Set instead of guestPrize when the server gives no prize for this win
+  // (e.g. this guest already has one waiting, or today's budget is spent).
+  guestPrizeUnavailable: string | null;
 };
 
 // Everything about the current room, reset when leaving it or when a
@@ -331,6 +338,13 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
         if (wsRef.current !== ws || !mountedRef.current) return;
         const message: ServerMessage = JSON.parse(event.data);
         handleSideEffects(ws, message);
+        // Keep the claim token outside React state too, so it survives
+        // leaving this page to sign up.
+        let guestPrize: HeldGuestPrize | null = null;
+        if (message.type === 'guest_prize' && typeof message.claimToken === 'string' && typeof message.expiresAt === 'string') {
+          guestPrize = { claimToken: message.claimToken, amountOren: Number(message.amountOren) || 0, expiresAt: message.expiresAt };
+          saveGuestPrize(guestPrize);
+        }
         setState(prev => {
           switch (message.type) {
             case 'resume_ok':

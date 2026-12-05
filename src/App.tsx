@@ -18,6 +18,7 @@ import { sdk } from '@farcaster/miniapp-sdk'
 import AnimatedBackground from './components/AnimatedBackground'
 import Lobby from './pages/Lobby'
 import Auth from './pages/Auth'
+import ClaimPrize from './pages/ClaimPrize'
 import Leaderboard from './pages/Leaderboard'
 import About from './pages/About'
 import GameRoom from './pages/GameRoom'
@@ -263,6 +264,7 @@ function App() {
             >
               <Route path="/" element={<Lobby />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/claim" element={<ClaimPrize />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/about" element={<About />} />
               <Route path="/room/:roomCode" element={<GameRoom />} />

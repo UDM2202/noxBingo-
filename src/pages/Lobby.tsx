@@ -10,6 +10,7 @@ import { useWalletBalances, formatBalance } from '../hooks/useWalletBalances'
 import { loadSession } from '../utils/gameSession'
 import { usePageMeta } from '../hooks/usePageMeta'
 import NoxLoader from '../components/NoxLoader'
+import { loadGuestPrize } from '../lib/guestPrize'
 
 function Lobby() {
   usePageMeta(
@@ -26,6 +27,8 @@ function Lobby() {
   const [maxPlayers, setMaxPlayers] = useState(6)
   const { play } = useAudio()
   const { user, loading, signOut } = useAuth()
+  // A guest prize won on this device and not yet claimed.
+  const [heldPrize] = useState(() => loadGuestPrize())
   const { publicKey: solanaPublicKey, disconnect: disconnectSolana } = useWallet()
   const { setVisible: setSolanaModalVisible } = useWalletModal()
   const { oren: orenBalance, sol: solBalance } = useWalletBalances()
@@ -389,6 +392,21 @@ function Lobby() {
         padding: '24px',
       }}
     >
+      {heldPrize && (
+        <motion.button
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          onClick={() => navigate('/claim')}
+          style={{
+            marginBottom: '24px', padding: '12px 18px', maxWidth: '380px', width: '100%',
+            borderRadius: '10px', border: '1px solid rgba(255,215,0,0.5)',
+            background: 'rgba(255,215,0,0.1)', color: '#FFD700', fontWeight: 700,
+            fontSize: '14px', cursor: 'pointer', position: 'relative', zIndex: 1,
+          }}
+        >
+          🪙 You have {heldPrize.amountOren.toLocaleString(undefined, { maximumFractionDigits: 2 })} OREN waiting. Claim it →
+        </motion.button>
+      )}
       <div
         style={{
           position: 'absolute',
