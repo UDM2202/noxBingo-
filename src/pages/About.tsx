@@ -32,10 +32,6 @@ const FAQ: { q: string; a: string }[] = [
     a: 'Automatically, in OREN, to the same wallet that paid the entry. You can pay to enter with SOL or OREN. Payments and payouts happen on the Solana blockchain, and every winner gets a transaction link to check the payout on Solscan. Players pay Solana network fees on entries; NoxBingo pays them on payouts.',
   },
   {
-    q: 'Is there a jackpot?',
-    a: 'Yes. Every game that has a winner also gets a random jackpot roll. If it hits, the winner receives a jackpot in OREN on top of their normal prize.',
-  },
-  {
     q: 'What are NOX points?',
     a: 'Every card has one NOX square. If its number is drawn, you earn 25 NOX points for that card, so three cards hitting their NOX square earns 75 points. NOX points are reward points, not a token, and can’t be withdrawn. Collect 300 NOX points for a free game.',
   },
@@ -96,6 +92,7 @@ function About() {
       <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '40px' }}>
         <Link to="/" style={{ color: '#00E5FF', fontSize: '14px', textDecoration: 'none' }}>Play NoxBingo</Link>
         <Link to="/leaderboard" style={{ color: '#5C5C9E', fontSize: '14px', textDecoration: 'none' }}>View Leaderboard</Link>
+        <Link to="/whitepaper" style={{ color: '#5C5C9E', fontSize: '14px', textDecoration: 'none' }}>White Paper</Link>
       </div>
     </div>
   );
