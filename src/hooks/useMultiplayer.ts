@@ -56,6 +56,9 @@ type MultiplayerState = {
   drawnBalls: number[];
   winningPlayerId: string | null;
   winningPlayerName: string | null;
+  // How many players won the last game: more than 1 means a tie, and the
+  // prize was split equally between them.
+  winnerCount: number;
   bonusWinnerId: string | null;
   bonusWinnerName: string | null;
   // This player's own cards whose NOX number has been drawn. Each one
@@ -130,6 +133,7 @@ function roomDefaults() {
     currentLetter: null,
     drawnBalls: [] as number[],
     winningPlayerId: null,
+    winnerCount: 0,
     winningPlayerName: null,
     bonusWinnerId: null,
     bonusWinnerName: null,
@@ -422,8 +426,20 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
               return { ...prev, cards: message.cards, phase: 'playing', currentBall: null, drawnBalls: [], shareResult: null, guestPrize: null, guestPrizeUnavailable: null };
             case 'ball_drawn':
               return { ...prev, currentBall: message.ball, currentLetter: message.letter, drawnBalls: [...prev.drawnBalls, message.ball] };
-            case 'bingo':
-              return { ...prev, winningPlayerId: message.winnerId, winningPlayerName: message.winnerName, cardIndex: message.cardIndex };
+            case 'bingo': {
+              // A tie lists every winner; they share the prize equally. If
+              // this player is one of them, they are "the" winner here.
+              const winnerIds: string[] = Array.isArray(message.winnerIds) ? message.winnerIds : [message.winnerId];
+              const iWon = !!prev.playerId && winnerIds.includes(prev.playerId);
+              const myCard = iWon && message.cardIndexes ? message.cardIndexes[prev.playerId as string] : undefined;
+              return {
+                ...prev,
+                winningPlayerId: iWon ? prev.playerId : message.winnerId,
+                winningPlayerName: message.winnerName,
+                winnerCount: winnerIds.length,
+                cardIndex: typeof myCard === 'number' ? myCard : message.cardIndex,
+              };
+            }
             case 'nox_bonus': {
               // Sent once per card whose NOX number is drawn, for every
               // player. Only this player's own cards count toward their bonus.
@@ -438,8 +454,12 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
               };
             }
             case 'game_over':
-              return { ...prev, phase: 'finished', winningPlayerId: message.winnerId || prev.winningPlayerId, winningPlayerName: message.winnerName || prev.winningPlayerName };
+              // 'bingo' (same batch, just before) already settled who won from
+              // this player's point of view, ties included; keep that.
+              return { ...prev, phase: 'finished', winningPlayerId: prev.winningPlayerId || message.winnerId, winningPlayerName: message.winnerName || prev.winningPlayerName };
             case 'payout_sent':
+              // On a tie each winner is paid separately; show this player's own payout.
+              if (message.winnerId && prev.winningPlayerId && message.winnerId !== prev.winningPlayerId) return prev;
               return { ...prev, payoutSignature: message.txSignature, payoutAmount: message.amount, payoutError: null };
             case 'payout_error':
               return { ...prev, payoutError: message.message };
@@ -448,6 +468,8 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
             // UI can show "jackpot!" right away and fill in the tx
             // signature once jackpot_paid follows.
             case 'jackpot_won':
+              // A tie sends one per winner (each with their share); keep this player's.
+              if (prev.jackpotWon && message.winnerId !== prev.winningPlayerId) return prev;
               return {
                 ...prev,
                 jackpotWon: true,
@@ -457,6 +479,7 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
                 jackpotError: null,
               };
             case 'jackpot_paid':
+              if (message.winnerId && prev.jackpotWinnerId && message.winnerId !== prev.jackpotWinnerId) return prev;
               return { ...prev, jackpotSignature: message.txSignature, jackpotWonAmount: message.amount, jackpotError: null };
             case 'jackpot_payout_error':
               return { ...prev, jackpotError: message.message };
@@ -469,7 +492,7 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
                 ...prev,
                 roomCode: null, playerId: null, hostId: null, players: [], phase: 'idle', cards: [],
                 currentBall: null, currentLetter: null, drawnBalls: [],
-                winningPlayerId: null, winningPlayerName: null, bonusWinnerId: null,
+                winningPlayerId: null, winningPlayerName: null, winnerCount: 0, bonusWinnerId: null,
                 myBonusCardIndexes: [], bonusWinnerName: null, cardIndex: null, shareResult: null,
                 error: message.reason === 'wallet_timeout'
                   ? "You were removed for not connecting a wallet in time."

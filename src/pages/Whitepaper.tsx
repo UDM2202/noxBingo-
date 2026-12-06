@@ -209,10 +209,10 @@ function Whitepaper() {
       <List
         items={[
           <><Label>Solo:</Label> the player plays alone against the house. A win pays the $Oren value of the bundle price times the bundle multiplier (15× for 1 card, 6× for 3 cards, 3.5× for 5 cards), rounded down to two decimal places. The $Oren value uses the room’s $Oren/GBP rate, for entries paid in SOL too.</>,
-          <><Label>Multiplayer:</Label> rooms hold up to 10 players. The pot is what the prize treasury received for the players’ entries: 80% of each $Oren entry (after the burn) and all of each SOL entry, valued in $Oren. The first player to complete a line wins 85% of the pot, and Nox Bingo keeps 15%. If two or more players complete a line on the same ball, the winner is drawn at random between them. If no one wins within 25 balls, the game ends without a winner, entries are not refunded, and they stay in the prize treasury.</>,
+          <><Label>Multiplayer:</Label> rooms hold up to 10 players. The pot is what the prize treasury received for the players’ entries: 80% of each $Oren entry (after the burn) and all of each SOL entry, valued in $Oren. The first player to complete a line wins 85% of the pot, and Nox Bingo keeps 15%. If two or more players complete a line on the same ball, the prize is split equally between them. If no one wins within 25 balls, the game ends without a winner, entries are not refunded, and they stay in the prize treasury.</>,
           <><Label>Burn:</Label> 20% of every $Oren entry is sent to the burn wallet in the same transaction as the payment, and the prize treasury receives the other 80%. Entries paid in SOL are not currently burned. Prizes are never reduced by the burn.</>,
           <><Label>Payouts:</Label> prizes are sent automatically from the prize treasury to the winner’s wallet, which must be the wallet that paid the entry. Each payout’s transaction link can be checked on Solscan.</>,
-          <><Label>Free games:</Label> players who are not signed in can play free 1-card practice games, with the same chance of winning as a paid 1-card game. When guest prizes are switched on, a winning guest can claim the 1-card solo prize by creating an account and verifying a wallet within 48 hours; unclaimed prizes stay in the prize treasury. Guest prizes are limited to 500 $Oren a day in total, and free games to 20 an hour per connection.</>,
+          <><Label>Free games:</Label> players who are not signed in can play free 1-card practice games. Free games end after 22 balls instead of 25, so the chance of winning is lower than in a paid 1-card game (about 2.4% against 4.4%). When guest prizes are switched on, a winning guest can claim the 1-card solo prize by creating an account and verifying a wallet within 48 hours; unclaimed prizes stay in the prize treasury. Guest prizes are limited to 500 $Oren a day in total, and free games to 20 an hour per connection.</>,
           <><Label>Operating revenue:</Label> what Nox Bingo keeps (the 15% multiplayer share, the house margin on solo play, and entries from games with no winner) stays in the prize treasury.</>,
           <>
             <Label>Prize treasury:</Label> wallet{' '}
@@ -394,8 +394,8 @@ function Whitepaper() {
           </>,
           <>
             <Label>Responsible play:</Label> Capital is at risk. By entering a paid game you acknowledge the chances of gain
-            and loss. Free guest games let people try the game with no money at risk; they use one card, with the same
-            chance of winning as a paid 1-card game. No limit on paid games is set, as games are designed to be low-stake,
+            and loss. Free guest games let people try the game with no money at risk; they use one card and end after 22
+            balls, so the chance of winning is lower than in a paid 1-card game. No limit on paid games is set, as games are designed to be low-stake,
             fun and quick gaming sessions, as a means to experience the Nox ecosystem. Do not chase losses; have fun, and if
             it is no longer fun, stop. Play for fun, only with money you can afford to lose, 18+ only, and winnings in $Oren
             can change in value.
