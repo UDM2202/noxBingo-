@@ -1188,6 +1188,7 @@ function GameRoom() {
                replaces the old hardcoded fake win-amount display. */
             payoutSignature={multi.payoutSignature}
             payoutAmount={multi.payoutAmount}
+            winnerCount={multi.winnerCount}
             payoutError={multi.payoutError}
             noxBonusAmount={multi.noxBonusDisplay}
             /* Jackpot is a separate, additive prize — same
