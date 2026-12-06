@@ -25,6 +25,8 @@ interface VictoryOverlayProps {
   // actually cover.
   payoutSignature?: string | null;
   payoutAmount?: number | null;
+  // More than 1 when the game was a tie and the prize was split equally.
+  winnerCount?: number;
   payoutError?: string | null;
   noxBonusAmount?: number;
   // Jackpot — a completely separate, additive prize on top of the
@@ -47,7 +49,7 @@ interface VictoryOverlayProps {
   guestPrizeUnavailable?: string | null;
   onClaimGuestPrize?: () => void;
 }
-function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, drawnBalls, onPlayAgain, onBackToLobby, isMultiplayerWinner, isMultiplayerLoser, winnerName, playerName, payoutSignature, payoutAmount, payoutError, noxBonusAmount, jackpotWon, jackpotAmount, jackpotSignature, jackpotError, shareResult, onSetShareName, isPractice, guestPrize, guestPrizeUnavailable, onClaimGuestPrize }: VictoryOverlayProps) {
+function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, drawnBalls, onPlayAgain, onBackToLobby, isMultiplayerWinner, isMultiplayerLoser, winnerName, playerName, payoutSignature, payoutAmount, winnerCount, payoutError, noxBonusAmount, jackpotWon, jackpotAmount, jackpotSignature, jackpotError, shareResult, onSetShareName, isPractice, guestPrize, guestPrizeUnavailable, onClaimGuestPrize }: VictoryOverlayProps) {
   const drawnNumbers = new Set(drawnBalls);
   const [isNewCodeRevealing, setIsNewCodeRevealing] = useState(false);
   const [revealedCode, setRevealedCode] = useState('');
@@ -212,6 +214,11 @@ function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, d
               <motion.p animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ fontSize: '24px', fontWeight: 700, color: '#FFD700' }}>
                 Won {payoutAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })} OREN
               </motion.p>
+            )}
+            {hasBingo && isMultiplayerWinner && (winnerCount ?? 1) > 1 && (
+              <p style={{ fontSize: '13px', color: '#8B8BD4', marginTop: '4px' }}>
+                Tie! The prize was split equally between {winnerCount} winners.
+              </p>
             )}
             {hasBonus && (
               <motion.p animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 2, repeat: Infinity }} style={{ fontSize: '18px', fontWeight: 600, color: '#00E5FF', marginTop: '4px' }}>
