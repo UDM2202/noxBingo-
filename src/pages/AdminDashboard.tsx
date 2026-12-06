@@ -472,11 +472,11 @@ function JackpotSection({
         Jackpot
       </h2>
       <p style={{ fontSize: '12px', color: '#5C5C9E', marginBottom: '16px' }}>
-        A fixed OREN prize paid on top of a winner's normal payout, on a slim random
-        chance rolled once per completed game. The amount is shown to players; the
-        odds are never shown — only this dashboard and the server know them. The
-        jackpot amount does NOT grow over time and does NOT reset after a win — top
-        it back up here whenever you like.
+        A fixed OREN prize paid on top of a winner's normal payout, on a random
+        chance rolled once for the winner of each game that has a winner. The amount
+        and the odds are published to players in the white paper, so update the
+        paper whenever you change them. The jackpot amount does NOT grow over time
+        and does NOT reset after a win — top it back up here whenever you like.
       </p>
       <div style={{ marginBottom: '16px' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
@@ -514,7 +514,7 @@ function JackpotSection({
         </div>
       </div>
       <p style={{ fontSize: '11px', color: '#5C5C9E', marginBottom: '16px' }}>
-        Implied average jackpot cost per game: ~{impliedAvgCostPerGame.toLocaleString(undefined, { maximumFractionDigits: 3 })} OREN
+        Implied average jackpot cost per game with a winner: ~{impliedAvgCostPerGame.toLocaleString(undefined, { maximumFractionDigits: 3 })} OREN
         (jackpot amount ÷ odds — a rough long-run average, not what any single game costs).
       </p>
       <button
