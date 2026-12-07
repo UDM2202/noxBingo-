@@ -7,6 +7,7 @@ import { useAudio } from '../hooks/useAudio'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { useWalletBalances, formatBalance } from '../hooks/useWalletBalances'
+import { BUY_OREN_URL } from '../lib/buyOren'
 import { loadSession } from '../utils/gameSession'
 import { usePageMeta } from '../hooks/usePageMeta'
 import NoxLoader from '../components/NoxLoader'
@@ -601,6 +602,10 @@ function Lobby() {
                       the honest thing to show today, not a fabricated
                       stat. */}
                   {formatBalance(orenBalance, 2)} OREN · {formatBalance(solBalance, 3)} SOL in wallet
+                  {' · '}
+                  <a href={BUY_OREN_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#FFD700', textDecoration: 'none' }}>
+                    Buy OREN
+                  </a>
                 </div>
               )}
             </div>
@@ -694,6 +699,15 @@ function Lobby() {
                 >
                   White Paper
                 </Link>
+                <span style={{ color: '#3D3D7A', fontSize: '12px', margin: '0 10px' }}>·</span>
+                <a
+                  href={BUY_OREN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#FFD700', fontSize: '12px', textDecoration: 'none' }}
+                >
+                  Buy OREN
+                </a>
               </div>
             </motion.div>
           </>
@@ -762,6 +776,15 @@ function Lobby() {
               >
                 White Paper
               </Link>
+              <span style={{ color: '#3D3D7A', fontSize: '12px', margin: '0 10px' }}>·</span>
+              <a
+                href={BUY_OREN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#FFD700', fontSize: '12px', textDecoration: 'none' }}
+              >
+                Buy OREN
+              </a>
             </div>
           </div>
         )}
