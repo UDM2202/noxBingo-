@@ -27,6 +27,20 @@ interface Stats {
   totalUsers: number | null
   activeRooms: number
   activePlayers: number
+  // Finished games from the server's game log (null until the
+  // game_log migration is applied in Supabase).
+  games?: {
+    all: GameCounts
+    last24h: GameCounts
+  } | null
+}
+
+interface GameCounts {
+  free: number
+  solo: number
+  multiplayer: number
+  guestPlays: number
+  signedInPlays: number
 }
 
 function getToken(): string | null {
@@ -205,6 +219,39 @@ function AdminDashboard() {
             <span style={{ fontSize: '24px', fontWeight: 700, color: '#fff' }}>{stats?.activePlayers ?? 0}</span>
           </div>
         </div>
+        <h3 style={{ fontSize: '12px', color: '#8B8BD4', margin: '20px 0 8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          Games Played
+        </h3>
+        {stats?.games ? (
+          <table style={{ fontSize: '13px', color: '#fff', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ color: '#8B8BD4', textAlign: 'left' }}>
+                <th style={{ padding: '4px 16px 4px 0', fontWeight: 500 }}></th>
+                <th style={{ padding: '4px 16px 4px 0', fontWeight: 500 }}>Last 24h</th>
+                <th style={{ padding: '4px 16px 4px 0', fontWeight: 500 }}>All time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {([
+                ['Free (guest) games', 'free'],
+                ['Paid solo games', 'solo'],
+                ['Multiplayer games', 'multiplayer'],
+                ['Plays by guests', 'guestPlays'],
+                ['Plays by signed-in users', 'signedInPlays'],
+              ] as const).map(([label, key]) => (
+                <tr key={key}>
+                  <td style={{ padding: '4px 16px 4px 0', color: '#B8B8E8' }}>{label}</td>
+                  <td style={{ padding: '4px 16px 4px 0' }}>{stats.games!.last24h[key]}</td>
+                  <td style={{ padding: '4px 16px 4px 0' }}>{stats.games!.all[key]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p style={{ fontSize: '12px', color: '#5C5C9E' }}>
+            Not available yet: the game_log table needs to be created in Supabase.
+          </p>
+        )}
         <button onClick={loadAll} style={{ ...saveButtonStyle, marginTop: '16px' }}>
           Refresh
         </button>

@@ -25,6 +25,7 @@ import { useWalletProof, walletProofErrorText } from '../hooks/useWalletProof';
 import { loadPendingPayment, savePendingPayment, clearPendingPayment, type PendingPayment } from '../utils/pendingPayment';
 import { loadSession, markResultSaved } from '../utils/gameSession';
 import { useWalletBalances, formatBalance } from '../hooks/useWalletBalances';
+import { BUY_OREN_URL } from '../lib/buyOren';
 
 // Manual daub marks for the game in progress. One entry, replaced by
 // the next game, so nothing builds up.
@@ -947,6 +948,14 @@ function GameRoom() {
                 {notEnoughBalance && (
                   <p style={{ color: '#FF6464', fontSize: '12px', textAlign: 'center' }}>
                     Not enough {selectedCurrency} for this bundle
+                    {selectedCurrency === 'OREN' && (
+                      <>
+                        {' · '}
+                        <a href={BUY_OREN_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#FFD700' }}>
+                          Buy OREN
+                        </a>
+                      </>
+                    )}
                   </p>
                 )}
 
