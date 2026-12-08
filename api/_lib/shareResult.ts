@@ -15,7 +15,7 @@ const ID_RE = /^[A-Za-z0-9]{10}$/;
 
 // The Mini App's manifest is signed for this domain, so "Play" buttons
 // launch it from here even when the share link is on another domain.
-export const MINIAPP_ORIGIN = (process.env.MINIAPP_ORIGIN || 'https://nox-bingo-8x9m.vercel.app').replace(/\/$/, '');
+export const MINIAPP_ORIGIN = (process.env.MINIAPP_ORIGIN || 'https://www.noxbingo.io').replace(/\/$/, '');
 
 /** Result id from ?id= (Vercel route param) or the last path segment. */
 export function shareIdFromRequest(req: Request): string | null {
