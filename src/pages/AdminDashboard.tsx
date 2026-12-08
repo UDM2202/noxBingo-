@@ -272,6 +272,9 @@ function AdminDashboard() {
       {/* Jackpot */}
       <JackpotSection config={config} onSave={saveConfig} />
 
+      {/* Farcaster notifications */}
+      <NotificationsSection />
+
       <p style={{ fontSize: '11px', color: '#5C5C9E', textAlign: 'center', marginTop: '24px' }}>
         Changes only apply to games created after saving — rooms already in progress keep the settings they started with.
       </p>
@@ -580,3 +583,86 @@ function JackpotSection({
 }
 
 export default AdminDashboard
+interface NotifyStatus {
+  ready: boolean
+  subscribers: number | null
+  reason: string | null
+}
+
+interface NotifyResult {
+  subscribers: number
+  sent: number
+  rateLimited: number
+  invalidRemoved: number
+  failedRequests: number
+}
+
+// Announcements to players who added NoxBingo in Farcaster and turned
+// notifications on. Farcaster limits: title 32 characters, message 128,
+// one notification per player every 30 seconds, 100 a day.
+function NotificationsSection() {
+  const [status, setStatus] = useState<NotifyStatus | null>(null)
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [path, setPath] = useState('/miniapp')
+  const [sending, setSending] = useState(false)
+  const [result, setResult] = useState<NotifyResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = () => {
+    adminFetch('/admin/notifications')
+      .then(setStatus)
+      .catch((err) => setStatus({ ready: false, subscribers: null, reason: err instanceof Error ? err.message : 'Could not load' }))
+  }
+  useEffect(load, [])
+
+  const send = async () => {
+    if (!window.confirm(`Send "${title}" to ${status?.subscribers ?? 0} players?`)) return
+    setSending(true)
+    setError(null)
+    setResult(null)
+    try {
+      setResult(await adminFetch('/admin/notifications/send', { method: 'POST', body: JSON.stringify({ title, body, path }) }))
+      load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Send failed')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const tooLong = title.length > 32 || body.length > 128
+  return (
+    <div style={sectionStyle}>
+      <h2 style={{ fontSize: '14px', color: '#00E5FF', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        Farcaster Notifications
+      </h2>
+      <p style={{ fontSize: '13px', color: '#B8B8E8', marginBottom: '12px' }}>
+        Subscribers: <strong style={{ color: '#fff' }}>{status?.subscribers ?? '—'}</strong>
+        {status && !status.ready && status.reason && <span style={{ color: '#FFB020', marginLeft: '8px' }}>{status.reason}</span>}
+      </p>
+      <label style={labelStyle}>Title ({title.length}/32)</label>
+      <input style={inputStyle} value={title} maxLength={32} onChange={(e) => setTitle(e.target.value)} placeholder="New rooms are open" />
+      <label style={{ ...labelStyle, marginTop: '12px' }}>Message ({body.length}/128)</label>
+      <textarea style={{ ...inputStyle, minHeight: '64px', resize: 'vertical' }} value={body} maxLength={128} onChange={(e) => setBody(e.target.value)} placeholder="Jump in and seal the line." />
+      <label style={{ ...labelStyle, marginTop: '12px' }}>Opens page</label>
+      <input style={inputStyle} value={path} onChange={(e) => setPath(e.target.value)} placeholder="/miniapp" />
+      <button
+        onClick={send}
+        disabled={sending || !title.trim() || !body.trim() || tooLong || !status?.subscribers}
+        style={{ ...saveButtonStyle, marginTop: '16px', opacity: sending || !title.trim() || !body.trim() || !status?.subscribers ? 0.5 : 1 }}
+      >
+        {sending ? 'Sending…' : 'Send to all subscribers'}
+      </button>
+      {error && <p style={{ color: '#FF6464', fontSize: '13px', marginTop: '12px' }}>{error}</p>}
+      {result && (
+        <p style={{ color: '#00FF88', fontSize: '13px', marginTop: '12px' }}>
+          Sent to {result.sent} of {result.subscribers}.
+          {result.rateLimited > 0 && ` ${result.rateLimited} skipped (sent too recently).`}
+          {result.invalidRemoved > 0 && ` ${result.invalidRemoved} expired subscriptions removed.`}
+          {result.failedRequests > 0 && ` ${result.failedRequests} requests failed.`}
+        </p>
+      )}
+    </div>
+  )
+}

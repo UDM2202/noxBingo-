@@ -8,8 +8,29 @@
     "version": "1",
     "name": "NoxBingo",
     "homeUrl": "https://www.noxbingo.io/miniapp",
-    "iconUrl": "https://www.noxbingo.io/icon.png",
+    "iconUrl": "https://www.noxbingo.io/icon-1024.png",
     "splashImageUrl": "https://www.noxbingo.io/splash.png",
-    "splashBackgroundColor": "#0B0B45"
+    "splashBackgroundColor": "#0B0B45",
+    "webhookUrl": "https://www.noxbingo.io/api/webhook",
+    "subtitle": "75-ball bingo in the void",
+    "description": "Fast 75-ball bingo on Solana. Play free as a guest, go solo or join multiplayer rooms, and hit NOX bonus squares. Paid games use OREN or SOL.",
+    "primaryCategory": "games",
+    "tags": [
+      "bingo",
+      "games",
+      "solana",
+      "multiplayer",
+      "oren"
+    ],
+    "tagline": "Enter the Void",
+    "heroImageUrl": "https://www.noxbingo.io/hero.png",
+    "screenshotUrls": [
+      "https://www.noxbingo.io/screenshots/1.png",
+      "https://www.noxbingo.io/screenshots/2.png",
+      "https://www.noxbingo.io/screenshots/3.png"
+    ],
+    "ogTitle": "NoxBingo",
+    "ogDescription": "Fast 75-ball bingo on Solana. Play free as a guest.",
+    "ogImageUrl": "https://www.noxbingo.io/hero.png"
   }
 }
