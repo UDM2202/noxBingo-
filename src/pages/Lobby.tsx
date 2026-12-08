@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { useWalletBalances, formatBalance } from '../hooks/useWalletBalances'
 import { BUY_OREN_URL } from '../lib/buyOren'
+import AddMiniAppButton from '../components/AddMiniAppButton'
 import { loadSession } from '../utils/gameSession'
 import { usePageMeta } from '../hooks/usePageMeta'
 import NoxLoader from '../components/NoxLoader'
@@ -679,6 +680,9 @@ function Lobby() {
                 Play Solo
               </motion.button>
               <div style={{ marginTop: '16px' }}>
+                <AddMiniAppButton />
+              </div>
+              <div style={{ marginTop: '16px' }}>
                 <Link
                   to="/leaderboard"
                   style={{ color: '#5C5C9E', fontSize: '12px', textDecoration: 'none' }}
@@ -754,6 +758,9 @@ function Lobby() {
               >
                 Play as Guest
               </button>
+            </div>
+            <div style={{ marginTop: '16px' }}>
+              <AddMiniAppButton />
             </div>
             <div style={{ marginTop: '16px' }}>
               <Link

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import type { BingoCard } from '../types/game';
 import type { ShareResult } from '../hooks/useMultiplayer';
 import SharePanel from './SharePanel';
+import AddMiniAppButton from './AddMiniAppButton';
 import { formatTimeLeft, type HeldGuestPrize } from '../lib/guestPrize';
 interface VictoryOverlayProps {
   winningCardIndex: number | null;
@@ -342,6 +343,7 @@ function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, d
           </motion.div>
         )}
 
+        <AddMiniAppButton />
         <motion.button onClick={() => openCardViewer(hasBingo ? winningCardIndex! : hasBonus ? bonusCardIndexes[0] : 0)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}
           style={{ padding: '10px 24px', border: '1px solid rgba(255,215,0,0.4)', borderRadius: '8px', color: '#FFD700', background: 'rgba(255,215,0,0.08)', cursor: 'pointer', fontWeight: 600, fontSize: '14px', letterSpacing: '0.05em', marginBottom: '24px' }}
           whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
