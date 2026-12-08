@@ -1,15 +1,15 @@
 {
   "accountAssociation": {
-    "header": "eyJmaWQiOjMzNTI2NDMsInR5cGUiOiJjdXN0b2R5Iiwia2V5IjoiMHhGNDVhRDFiODhDZDZlZTc1QUMyYjVBMUQ1NzVmYThhYzRhQzAzOTlEIn0",
-    "payload": "eyJkb21haW4iOiJub3gtYmluZ28tOHg5bS52ZXJjZWwuYXBwIn0",
-    "signature": "xbgupPglc6H/QytwBgRPBOgK66/jSJwrqsnT2ZdrJwZe75vteAkLh6uqZH39mn2Vq12sm8n1mKjO8vyljPEeJxs="
+    "header": "eyJmaWQiOjE2MDkzMzksInR5cGUiOiJjdXN0b2R5Iiwia2V5IjoiMHg2YzRjNWY2ZjNDZDhDRUMxODI4NjE4NjE3RUYwMWQwMmJFRjA3NmNDIn0",
+    "payload": "eyJkb21haW4iOiJ3d3cubm94YmluZ28uaW8ifQ",
+    "signature": "xav1HtKE6jYBH+cuIFRHhZeEuEKYdCTBH2hAk9nKHX4FbnycOLyzJS8t/Bj0ONQZe8Z+F4pOt3jz3p5WRd8Hsxw="
   },
   "miniapp": {
     "version": "1",
     "name": "NoxBingo",
-    "homeUrl": "https://nox-bingo-8x9m.vercel.app/miniapp",
-    "iconUrl": "https://nox-bingo-8x9m.vercel.app/icon.png",
-    "splashImageUrl": "https://nox-bingo-8x9m.vercel.app/splash.png",
+    "homeUrl": "https://www.noxbingo.io/miniapp",
+    "iconUrl": "https://www.noxbingo.io/icon.png",
+    "splashImageUrl": "https://www.noxbingo.io/splash.png",
     "splashBackgroundColor": "#0B0B45"
   }
 }

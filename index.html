@@ -52,11 +52,9 @@
 <meta name="twitter:description" content="A real-money Solana bingo game. Pay with SOL or OREN, win OREN crypto rewards." />
 <meta name="twitter:image" content="https://www.noxbingo.io/embed-image.png" />
 
-<!-- Farcaster Mini App tag — DO NOT change this one. It was signed/published
-     against the old Vercel URL and is intentionally left alone; migrating it
-     requires re-signing the manifest via the Warpcast Manifest Tool. -->
-<!-- <meta name="fc:miniapp" content='...' /> left untouched -->
-    <meta name="fc:miniapp" content='{"version":"1","imageUrl":"https://nox-bingo-8x9m.vercel.app/embed-image.png","button":{"title":"Play NoxBingo","action":{"type":"launch_miniapp","name":"NoxBingo","url":"https://nox-bingo-8x9m.vercel.app/miniapp","splashImageUrl":"https://nox-bingo-8x9m.vercel.app/splash.png","splashBackgroundColor":"#0B0B45"}}}' />
+<!-- Farcaster Mini App tag. Must use the same domain as the signed manifest
+     (public/.well-known/farcaster.json, signed for www.noxbingo.io). -->
+    <meta name="fc:miniapp" content='{"version":"1","imageUrl":"https://www.noxbingo.io/embed-image.png","button":{"title":"Play NoxBingo","action":{"type":"launch_miniapp","name":"NoxBingo","url":"https://www.noxbingo.io/miniapp","splashImageUrl":"https://www.noxbingo.io/splash.png","splashBackgroundColor":"#0B0B45"}}}' />
   </head>
   <body>
     <div id="root"></div>
