@@ -5,7 +5,7 @@ import { WalletModalProvider } from '@solana/wallet-adapter-react-ui'
 import type { Adapter, WalletError } from '@solana/wallet-adapter-base'
 import { clusterApiUrl } from '@solana/web3.js'
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-wallets'
-import { MobilePhantomWalletAdapter, MobileTrustWalletAdapter, MobileCoinbaseWalletAdapter } from './lib/mobileWallets'
+import { MobilePhantomWalletAdapter, MobileTrustWalletAdapter, MobileCoinbaseWalletAdapter, isMobileBrowser } from './lib/mobileWallets'
 // Side-effect import: when running inside Farcaster, this registers the
 // user's Farcaster Solana wallet with Wallet Standard. Outside Farcaster
 // it registers nothing, so the normal site's wallet list is unaffected.
@@ -145,6 +145,12 @@ function WalletLayout({ env, onWalletError, onConnectTimeout }: WalletLayoutProp
         {/* GameRoom's WalletMultiButton calls useWalletModal(), so this
             is needed in both environments. */}
         <WalletModalProvider>
+          {/* Phones: show every wallet straight away instead of hiding the
+              not-installed ones (Phantom etc.) under "More options". They
+              open in their own app when tapped (see lib/mobileWallets). */}
+          {env === 'web' && isMobileBrowser() && (
+            <style>{'#wallet-adapter-modal-collapse { height: auto !important; overflow: visible !important; } .wallet-adapter-modal-list-more { display: none !important; }'}</style>
+          )}
           {env === 'miniapp' && <AutoSelectFarcasterWallet />}
           <ConnectWatchdog onTimeout={onConnectTimeout} />
           <Outlet />
