@@ -4,12 +4,8 @@ import { ConnectionProvider, WalletProvider, useWallet } from '@solana/wallet-ad
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui'
 import type { Adapter, WalletError } from '@solana/wallet-adapter-base'
 import { clusterApiUrl } from '@solana/web3.js'
-import {
-  PhantomWalletAdapter,
-  SolflareWalletAdapter,
-  TrustWalletAdapter,
-  CoinbaseWalletAdapter,
-} from '@solana/wallet-adapter-wallets'
+import { SolflareWalletAdapter } from '@solana/wallet-adapter-wallets'
+import { MobilePhantomWalletAdapter, MobileTrustWalletAdapter, MobileCoinbaseWalletAdapter } from './lib/mobileWallets'
 // Side-effect import: when running inside Farcaster, this registers the
 // user's Farcaster Solana wallet with Wallet Standard. Outside Farcaster
 // it registers nothing, so the normal site's wallet list is unaffected.
@@ -130,10 +126,10 @@ function WalletLayout({ env, onWalletError, onConnectTimeout }: WalletLayoutProp
       env === 'miniapp'
         ? []
         : [
-            new PhantomWalletAdapter(),
+            new MobilePhantomWalletAdapter(),
             new SolflareWalletAdapter(),
-            new TrustWalletAdapter(),
-            new CoinbaseWalletAdapter(),
+            new MobileTrustWalletAdapter(),
+            new MobileCoinbaseWalletAdapter(),
           ],
     [env]
   )
