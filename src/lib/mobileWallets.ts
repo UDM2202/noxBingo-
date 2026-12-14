@@ -24,16 +24,40 @@ export function isMobileBrowser(): boolean {
 const here = () => window.location.href
 const origin = () => window.location.origin
 
+const isAndroid = () => /Android/i.test(navigator.userAgent)
+
+const trustLink = () => {
+  const universal = `https://link.trustwallet.com/open_url?coin_id=501&url=${encodeURIComponent(here())}`
+  // On Android, open the installed app straight from its own link
+  // scheme. If Trust isn't installed, the browser falls back to the
+  // normal Trust link (which offers the download).
+  if (isAndroid()) {
+    return `intent://open_url?coin_id=501&url=${encodeURIComponent(here())}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${encodeURIComponent(universal)};end`
+  }
+  return universal
+}
+
 const LINKS = {
   phantom: () => `https://phantom.app/ul/browse/${encodeURIComponent(here())}?ref=${encodeURIComponent(origin())}`,
-  trust: () => `https://link.trustwallet.com/open_url?coin_id=501&url=${encodeURIComponent(here())}`,
+  trust: trustLink,
   coinbase: () => `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(here())}`,
 }
+
+// The app-link adapters that exist, by wallet name, so a tap in the
+// wallet list can open the app straight away (see openWalletAppOnTap).
+const appLinkAdapters = new Map<string, { opensApp(): boolean; openApp(): void }>()
 
 type AdapterClass = typeof PhantomWalletAdapter | typeof TrustWalletAdapter | typeof CoinbaseWalletAdapter
 
 function withAppLink<T extends AdapterClass>(Base: T, link: () => string): T {
   return class extends Base {
+    // A mixin's constructor has to take any[] (TypeScript rule).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    constructor(...args: any[]) {
+      super(...(args as [undefined]))
+      appLinkAdapters.set((this as unknown as { name: string }).name, { opensApp: () => this.useAppLink, openApp: () => { window.location.href = link() } })
+    }
+
     private get useAppLink(): boolean {
       const state = super.readyState
       return isMobileBrowser() && state !== WalletReadyState.Installed && state !== WalletReadyState.Unsupported
@@ -62,3 +86,18 @@ function withAppLink<T extends AdapterClass>(Base: T, link: () => string): T {
 export const MobilePhantomWalletAdapter = withAppLink(PhantomWalletAdapter, LINKS.phantom)
 export const MobileTrustWalletAdapter = withAppLink(TrustWalletAdapter, LINKS.trust)
 export const MobileCoinbaseWalletAdapter = withAppLink(CoinbaseWalletAdapter, LINKS.coinbase)
+
+/**
+ * Phones only open a wallet app (instead of the wallet's website) when
+ * the jump happens during the tap itself. The wallet list normally
+ * connects a moment after the tap, which is too late, and tapping a
+ * wallet that was already picked before did nothing at all. Call this
+ * from the tap: it opens the app right away and returns true, or
+ * returns false when the wallet should connect normally.
+ */
+export function openWalletAppOnTap(walletName: string): boolean {
+  const adapter = appLinkAdapters.get(walletName)
+  if (!adapter || !adapter.opensApp()) return false
+  adapter.openApp()
+  return true
+}

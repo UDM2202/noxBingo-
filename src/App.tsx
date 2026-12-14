@@ -5,7 +5,7 @@ import { WalletModalProvider } from '@solana/wallet-adapter-react-ui'
 import type { Adapter, WalletError } from '@solana/wallet-adapter-base'
 import { clusterApiUrl } from '@solana/web3.js'
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-wallets'
-import { MobilePhantomWalletAdapter, MobileTrustWalletAdapter, MobileCoinbaseWalletAdapter, isMobileBrowser } from './lib/mobileWallets'
+import { MobilePhantomWalletAdapter, MobileTrustWalletAdapter, MobileCoinbaseWalletAdapter, isMobileBrowser, openWalletAppOnTap } from './lib/mobileWallets'
 // Side-effect import: when running inside Farcaster, this registers the
 // user's Farcaster Solana wallet with Wallet Standard. Outside Farcaster
 // it registers nothing, so the normal site's wallet list is unaffected.
@@ -151,6 +151,7 @@ function WalletLayout({ env, onWalletError, onConnectTimeout }: WalletLayoutProp
           {env === 'web' && isMobileBrowser() && (
             <style>{'#wallet-adapter-modal-collapse { height: auto !important; overflow: visible !important; } .wallet-adapter-modal-list-more { display: none !important; }'}</style>
           )}
+          {env === 'web' && isMobileBrowser() && <OpenWalletAppOnTap />}
           {env === 'miniapp' && <AutoSelectFarcasterWallet />}
           <ConnectWatchdog onTimeout={onConnectTimeout} />
           <Outlet />
@@ -158,6 +159,32 @@ function WalletLayout({ env, onWalletError, onConnectTimeout }: WalletLayoutProp
       </WalletProvider>
     </ConnectionProvider>
   )
+}
+
+/**
+ * Phones: open Phantom, Trust or Coinbase in their app during the tap on
+ * the wallet list itself (see openWalletAppOnTap). Listens before the
+ * list's own handler so the tap never just "selects" the wallet.
+ */
+function OpenWalletAppOnTap() {
+  useEffect(() => {
+    function onClick(event: MouseEvent) {
+      const button = (event.target as Element | null)?.closest?.('.wallet-adapter-modal-list .wallet-adapter-button')
+      if (!button) return
+      const name = Array.from(button.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join('')
+        .trim()
+      if (openWalletAppOnTap(name)) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [])
+  return null
 }
 
 /**
