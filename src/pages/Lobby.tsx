@@ -529,7 +529,7 @@ function Lobby() {
             fontWeight: 300,
           }}
         >
-          Enter the Void
+          Enter a new world of gaming
         </motion.p>
 
         {savedGame && (
