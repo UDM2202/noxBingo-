@@ -626,5 +626,11 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
     });
     send({ type: 'set_share_name', resultId, displayName, source });
   }, [send]);
-  return { ...state, createRoom, joinRoom, setWallet, submitEntryFee, removePlayer, startGame, leaveRoom, setShareName };
+  // Asks the server to send this player's share result again (the end
+  // screen calls it if the result never arrived, e.g. after a dropped
+  // connection).
+  const requestShareResult = useCallback(() => {
+    send({ type: 'get_share_result' });
+  }, [send]);
+  return { ...state, createRoom, joinRoom, setWallet, submitEntryFee, removePlayer, startGame, leaveRoom, setShareName, requestShareResult };
 }
