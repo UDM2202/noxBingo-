@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import type { BingoCard } from '../types/game';
 import type { ShareResult } from '../hooks/useMultiplayer';
-import SharePanel from './SharePanel';
+import SharePanel, { GuestSharePanel } from './SharePanel';
 import AddMiniAppButton from './AddMiniAppButton';
 import { formatTimeLeft, type HeldGuestPrize } from '../lib/guestPrize';
 interface VictoryOverlayProps {
@@ -340,6 +340,12 @@ function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, d
         {shareResult && onSetShareName && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }}>
             <SharePanel result={shareResult} onSetShareName={onSetShareName} />
+          </motion.div>
+        )}
+
+        {isPractice && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }}>
+            <GuestSharePanel won={hasBingo && !isMultiplayerLoser} />
           </motion.div>
         )}
 
