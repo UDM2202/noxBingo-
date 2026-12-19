@@ -50,6 +50,12 @@ interface VictoryOverlayProps {
   guestPrizeUnavailable?: string | null;
   onClaimGuestPrize?: () => void;
 }
+function bestGuestCard(cards: BingoCard[], drawnBalls: number[]): BingoCard | undefined {
+  const drawn = new Set(drawnBalls);
+  const called = (card: BingoCard) => card.grid.flat().filter(cell => typeof cell.value === 'number' && drawn.has(cell.value)).length;
+  return cards.reduce<BingoCard | undefined>((best, card) => (!best || called(card) > called(best) ? card : best), undefined);
+}
+
 function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, drawnBalls, onPlayAgain, onBackToLobby, isMultiplayerWinner, isMultiplayerLoser, winnerName, playerName, payoutSignature, payoutAmount, winnerCount, payoutError, noxBonusAmount, jackpotWon, jackpotAmount, jackpotSignature, jackpotError, shareResult, onSetShareName, isPractice, guestPrize, guestPrizeUnavailable, onClaimGuestPrize }: VictoryOverlayProps) {
   const drawnNumbers = new Set(drawnBalls);
   const [isNewCodeRevealing, setIsNewCodeRevealing] = useState(false);
@@ -345,7 +351,12 @@ function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, d
 
         {isPractice && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }}>
-            <GuestSharePanel won={hasBingo && !isMultiplayerLoser} />
+            <GuestSharePanel
+              won={hasBingo && !isMultiplayerLoser}
+              drawnBalls={drawnBalls}
+              /* The winning card, or else the card with the most called numbers. */
+              card={hasBingo && winningCardIndex !== null ? cards[winningCardIndex] : bestGuestCard(cards, drawnBalls)}
+            />
           </motion.div>
         )}
 
