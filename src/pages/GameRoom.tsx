@@ -355,8 +355,7 @@ function GameRoom() {
     setManualMarks(loadManualMarks(marksGameKey));
   }, [marksGameKey]);
 
-  function toggleDaubMode() {
-    const next = daubMode === 'auto' ? 'manual' : 'auto';
+  function chooseDaubMode(next: 'auto' | 'manual') {
     setDaubMode(next);
     try {
       localStorage.setItem('noxbingo-daub-mode', next);
@@ -1157,24 +1156,53 @@ function GameRoom() {
             </motion.div>
 
             <div className="flex flex-col items-center gap-1" style={{ marginBottom: '10px' }}>
-              <button
-                onClick={toggleDaubMode}
-                aria-pressed={daubMode === 'manual'}
+              {/* Both daub modes side by side; the one in use is lit up. */}
+              <div
+                role="radiogroup"
+                aria-label="Daub mode"
                 style={{
-                  padding: '6px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '3px',
                   borderRadius: '999px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  border: daubMode === 'manual' ? '1px solid rgba(255,215,0,0.5)' : '1px solid rgba(0,229,255,0.4)',
-                  background: daubMode === 'manual' ? 'rgba(255,215,0,0.08)' : 'rgba(0,229,255,0.08)',
-                  color: daubMode === 'manual' ? '#FFD700' : '#00E5FF',
-                  cursor: 'pointer',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  background: 'rgba(255,255,255,0.04)',
                 }}
               >
-                Daub: {daubMode === 'manual' ? 'Manual' : 'Auto'}
-              </button>
+                <span style={{ padding: '0 6px 0 10px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#8B8BD4' }}>
+                  Daub
+                </span>
+                {(['auto', 'manual'] as const).map(mode => {
+                  const active = daubMode === mode;
+                  const color = mode === 'manual' ? '#FFD700' : '#00E5FF';
+                  const tint = mode === 'manual' ? '255,215,0' : '0,229,255';
+                  return (
+                    <button
+                      key={mode}
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => chooseDaubMode(mode)}
+                      style={{
+                        padding: '5px 14px',
+                        borderRadius: '999px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                        border: active ? `1px solid rgba(${tint},0.6)` : '1px solid transparent',
+                        background: active ? `rgba(${tint},0.16)` : 'transparent',
+                        color: active ? color : 'rgba(255,255,255,0.45)',
+                        boxShadow: active ? `0 0 10px rgba(${tint},0.25)` : 'none',
+                        cursor: active ? 'default' : 'pointer',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      {mode === 'manual' ? 'Manual' : 'Auto'}
+                    </button>
+                  );
+                })}
+              </div>
               {daubMode === 'manual' && phase === 'playing' && (
                 <p style={{ color: '#8B8BD4', fontSize: '12px', textAlign: 'center' }}>
                   Tap called numbers to mark them. Wins are still spotted automatically.
