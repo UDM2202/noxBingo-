@@ -42,10 +42,21 @@ export default async function handler(req: Request): Promise<Response> {
       : 'Your turn to try. Play NoxBingo free.';
   }
 
+  // Guest links carry the player's card (?c=&m=), which the image draws.
   const guestId = guestOutcome ? `guest-${guestOutcome}` : null;
-  const imagePath = guestId ? `/api/og/${guestId}` : row ? `/api/og/${row.id}` : '/api/og/generic';
+  const guestQuery = (() => {
+    const from = new URL(req.url).searchParams;
+    const keep = new URLSearchParams();
+    for (const key of ['c', 'm']) {
+      const value = from.get(key);
+      if (value) keep.set(key, value);
+    }
+    const q = keep.toString();
+    return q ? '?' + q : '';
+  })();
+  const imagePath = guestId ? `/api/og/${guestId}${guestQuery}` : row ? `/api/og/${row.id}` : '/api/og/generic';
   const imageUrl = origin + imagePath;
-  const pageUrl = guestId ? `${origin}/r/${guestId}` : row ? `${origin}/r/${row.id}` : origin + '/';
+  const pageUrl = guestId ? `${origin}/r/${guestId}${guestQuery}` : row ? `${origin}/r/${row.id}` : origin + '/';
 
   const embed = (actionType: 'launch_miniapp' | 'launch_frame') => JSON.stringify({
     version: '1',
@@ -78,7 +89,7 @@ export default async function handler(req: Request): Promise<Response> {
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(title)}" />
 <meta name="twitter:description" content="${esc(description)}" />
-<meta name="twitter:image" content="${esc(imageUrl + '?format=x')}" />
+<meta name="twitter:image" content="${esc(imageUrl + (imageUrl.includes('?') ? '&' : '?') + 'format=x')}" />
 <meta name="fc:miniapp" content="${esc(embed('launch_miniapp'))}" />
 <meta name="fc:frame" content="${esc(embed('launch_frame'))}" />
 <style>html,body{margin:0;background:#0B0B45;color:#fff;font-family:system-ui,sans-serif}main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center}a{color:#00E5FF}</style>

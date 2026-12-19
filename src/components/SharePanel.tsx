@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { sdk } from '@farcaster/miniapp-sdk';
 import { useAppEnv } from '../appEnv';
 import type { ShareResult } from '../hooks/useMultiplayer';
+import type { BingoCard } from '../types/game';
 
 const NAME_STORAGE_KEY = 'noxbingo-share-name';
 
@@ -154,15 +155,33 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
 }
 
 /**
+ * The card for the guest share picture: ?c=<25 numbers row by row, 0 for
+ * the free space>&m=<called cells as a 25-bit hex number>.
+ */
+function guestCardQuery(card: BingoCard | undefined, drawnBalls: number[]): string {
+  if (!card || card.grid.length !== 5) return '';
+  const drawn = new Set(drawnBalls);
+  const numbers: number[] = [];
+  let mask = 0;
+  card.grid.forEach((row, r) => row.forEach((cell, c) => {
+    const value = typeof cell.value === 'number' && !cell.isFreeSpace ? cell.value : 0;
+    numbers.push(value);
+    if (value === 0 || drawn.has(value)) mask |= 1 << (r * 5 + c);
+  }));
+  if (numbers.length !== 25) return '';
+  return `?c=${numbers.join('.')}&m=${mask.toString(16)}`;
+}
+
+/**
  * Sharing for guests' free games. The server only saves result cards
  * for paid games, so guests share a fixed win or loss card instead.
  */
-export function GuestSharePanel({ won }: { won: boolean }) {
+export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?: BingoCard; drawnBalls: number[] }) {
   const env = useAppEnv();
   const [copied, setCopied] = useState(false);
   const [postCopied, setPostCopied] = useState(false);
-  // Links to the guest share page, which shows the win/loss picture card.
-  const shareUrl = `${window.location.origin}/r/guest-${won ? 'win' : 'loss'}`;
+  // Links to the guest share page, whose picture shows this card.
+  const shareUrl = `${window.location.origin}/r/guest-${won ? 'win' : 'loss'}${guestCardQuery(card, drawnBalls)}`;
   const text = won
     ? 'I just won a free game of NoxBingo 🎱 Think you can beat me?'
     : 'Just played a free game of NoxBingo 🎱 Your turn to try!';
