@@ -14,10 +14,26 @@ const LAVENDER = '#8B8BD4';
 export type GuestCard = { numbers: number[]; marked: boolean[] };
 
 /** Reads and checks the card from the share link. Null if it isn't a real card. */
+/**
+ * Guest share ids that carry the card in the path, with no query string
+ * (X shows pictures for plain paths like the paid ones):
+ * guest-<win|loss>-<25 numbers joined by dots>-<hex mask>[-x][.png]
+ */
+const GUEST_PATH_ID = /^guest-(win|loss)-(\d{1,2}(?:\.\d{1,2}){24})-([0-9a-f]{1,7})(-x)?(?:\.png)?$/i;
+
+export function parseGuestPathId(id: string): { outcome: 'win' | 'loss'; c: string; m: string; compact: boolean; base: string } | null {
+  const match = GUEST_PATH_ID.exec(id);
+  if (!match) return null;
+  const outcome = match[1].toLowerCase() === 'win' ? 'win' : 'loss';
+  return { outcome, c: match[2], m: match[3].toLowerCase(), compact: !!match[4], base: `guest-${outcome}-${match[2]}-${match[3].toLowerCase()}` };
+}
+
 export function guestCardFromRequest(req: Request): GuestCard | null {
-  const params = new URL(req.url).searchParams;
-  const c = params.get('c') ?? '';
-  const m = params.get('m') ?? '';
+  const url = new URL(req.url);
+  const params = url.searchParams;
+  const fromPath = parseGuestPathId(params.get('id') || url.pathname.split('/').filter(Boolean).pop() || '');
+  const c = fromPath?.c ?? params.get('c') ?? '';
+  const m = fromPath?.m ?? params.get('m') ?? '';
   if (!/^\d{1,2}(\.\d{1,2}){24}$/.test(c) || !/^[0-9a-f]{1,7}$/i.test(m)) return null;
   const numbers = c.split('.').map(Number);
   const seen = new Set<number>();
