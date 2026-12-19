@@ -54,7 +54,9 @@ export default async function handler(req: Request): Promise<Response> {
     const q = keep.toString();
     return q ? '?' + q : '';
   })();
-  const imagePath = guestId ? `/api/og/${guestId}${guestQuery}` : row ? `/api/og/${row.id}` : '/api/og/generic';
+  const imagePath = guestOutcome
+    ? `/api/guest-image?o=${guestOutcome}${guestQuery ? '&' + guestQuery.slice(1) : ''}`
+    : row ? `/api/og/${row.id}` : '/api/og/generic';
   const imageUrl = origin + imagePath;
   const pageUrl = guestId ? `${origin}/r/${guestId}${guestQuery}` : row ? `${origin}/r/${row.id}` : origin + '/';
 
