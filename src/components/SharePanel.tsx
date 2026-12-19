@@ -155,8 +155,9 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
 }
 
 /**
- * The card for the guest share picture: ?c=<25 numbers row by row, 0 for
- * the free space>&m=<called cells as a 25-bit hex number>.
+ * The card for the guest share picture, added to the link's path (no query
+ * string, which X needs): -<25 numbers row by row joined by dots, 0 for the
+ * free space>-<called cells as a 25-bit hex number>.
  */
 function guestCardQuery(card: BingoCard | undefined, drawnBalls: number[]): string {
   if (!card || card.grid.length !== 5) return '';
@@ -169,7 +170,7 @@ function guestCardQuery(card: BingoCard | undefined, drawnBalls: number[]): stri
     if (value === 0 || drawn.has(value)) mask |= 1 << (r * 5 + c);
   }));
   if (numbers.length !== 25) return '';
-  return `?c=${numbers.join('.')}&m=${mask.toString(16)}`;
+  return `-${numbers.join('.')}-${mask.toString(16)}`;
 }
 
 /**
@@ -182,16 +183,17 @@ export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?
   const [postCopied, setPostCopied] = useState(false);
   // Links to the guest share page, whose picture shows this card.
   const cardQuery = guestCardQuery(card, drawnBalls);
-  const shareUrl = `${window.location.origin}/r/guest-${won ? 'win' : 'loss'}${cardQuery}`;
+  const guestId = `guest-${won ? 'win' : 'loss'}${cardQuery}`;
+  const shareUrl = `${window.location.origin}/r/${guestId}`;
 
   // Make the share pictures now, while the player reads the end screen,
   // so they're ready (cached) when Farcaster or X asks for them.
   useEffect(() => {
-    const image = `${window.location.origin}/api/guest-image?o=${won ? 'win' : 'loss'}${cardQuery ? '&' + cardQuery.slice(1) : ''}`;
-    for (const url of [image, image + '&format=x']) {
-      fetch(url).catch(() => { /* only a head start */ });
+    if (!cardQuery) return;
+    for (const url of [`/api/gi/${guestId}.png`, `/api/gi/${guestId}-x.png`]) {
+      fetch(window.location.origin + url).catch(() => { /* only a head start */ });
     }
-  }, [won, cardQuery]);
+  }, [guestId, cardQuery]);
   const text = won
     ? 'I just won a free game of NoxBingo 🎱 Think you can beat me?'
     : 'Just played a free game of NoxBingo 🎱 Your turn to try!';
