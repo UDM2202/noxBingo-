@@ -32,7 +32,10 @@ import { BUY_OREN_URL } from '../lib/buyOren';
 const DAUB_MARKS_KEY = 'noxbingo-daub-marks';
 // Wide landscape screens (laptops, desktops) put the caller beside the
 // cards; there the cards may also grow bigger.
-const WIDE_SCREEN_QUERY = '(min-width: 1024px) and (orientation: landscape)';
+// Side-by-side layout: any computer with a mouse or trackpad (whatever its
+// display scaling or browser zoom), plus large landscape tablets.
+const WIDE_SCREEN_QUERY =
+  '(min-width: 1024px) and (orientation: landscape), (min-width: 720px) and (orientation: landscape) and (hover: hover) and (pointer: fine)';
 const PHONE_QUERY = '(max-width: 767px)';
 const WIDE_MAX_CELL = 84;
 
