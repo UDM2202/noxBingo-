@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useWallet } from '@solana/wallet-adapter-react'
@@ -33,6 +33,7 @@ const DAUB_MARKS_KEY = 'noxbingo-daub-marks';
 // Wide landscape screens (laptops, desktops) put the caller beside the
 // cards; there the cards may also grow bigger.
 const WIDE_SCREEN_QUERY = '(min-width: 1024px) and (orientation: landscape)';
+const PHONE_QUERY = '(max-width: 767px)';
 const WIDE_MAX_CELL = 84;
 
 function loadManualMarks(gameKey: string): Record<string, Set<string>> {
@@ -301,7 +302,36 @@ function GameRoom() {
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
-  const { ref: cardRowRef, cell: cardCell, maxRowWidth: cardRowMaxWidth } = useCardCellSize(cards.length, isWideScreen ? WIDE_MAX_CELL : undefined);
+  const [isPhone, setIsPhone] = useState(() =>
+    typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(PHONE_QUERY);
+    const onChange = () => setIsPhone(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  // Phones with more than one card show one card at a time, swiped
+  // sideways, so each card can be full size without scrolling the page.
+  const swipeCards = isPhone && !isWideScreen && cards.length > 1;
+  const { ref: cardRowRef, cell: cardCell, maxRowWidth: cardRowMaxWidth } = useCardCellSize(swipeCards ? 1 : cards.length, isWideScreen ? WIDE_MAX_CELL : undefined);
+  const cardScrollerRef = useRef<HTMLDivElement | null>(null);
+  const setCardRow = useCallback((node: HTMLDivElement | null) => {
+    cardRowRef(node);
+    cardScrollerRef.current = node;
+  }, [cardRowRef]);
+  const [activeCard, setActiveCard] = useState(0);
+  function showCard(index: number) {
+    const scroller = cardScrollerRef.current;
+    if (scroller) scroller.scrollTo({ left: index * scroller.clientWidth, behavior: 'smooth' });
+  }
+  function onCardsScroll() {
+    const scroller = cardScrollerRef.current;
+    if (!scroller || scroller.clientWidth === 0) return;
+    const index = Math.round(scroller.scrollLeft / scroller.clientWidth);
+    setActiveCard(prev => (prev === index ? prev : index));
+  }
 
   // Daubing: 'auto' marks every called number; 'manual' lets the player
   // tap called numbers themselves. Display only: the server still spots
@@ -352,6 +382,12 @@ function GameRoom() {
   const isMultiplayerWinner = isMultiplayer && multi.winningPlayerId === multi.playerId;
   const isMultiplayerLoser = isMultiplayer && multi.winningPlayerId !== null && multi.winningPlayerId !== '' && multi.winningPlayerId !== multi.playerId;
   const winnerName = isMultiplayer ? multi.winningPlayerName : null;
+  // Swipe to the winning card when someone wins.
+  useEffect(() => {
+    if (!swipeCards || winningCardIndex === null) return;
+    const scroller = cardScrollerRef.current;
+    if (scroller) scroller.scrollTo({ left: winningCardIndex * scroller.clientWidth, behavior: 'smooth' });
+  }, [swipeCards, winningCardIndex]);
   const isNearMiss = false;
   if (isMultiplayer && multi.playerId && !myPlayerId.current) {
     myPlayerId.current = multi.playerId;
@@ -1144,10 +1180,54 @@ function GameRoom() {
             </div>
           </div>
 
+            {swipeCards && (
+              // Card picker for the swipe view: one dot per card. A dot
+              // glows when the number just called is on that card.
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  {cards.map((card, index) => {
+                    const isActive = index === activeCard;
+                    const isWinner = winningCardIndex === index;
+                    const hasCurrent = !isActive && currentBall !== null && card.grid.some(row => row.some(cell => cell.value === currentBall));
+                    return (
+                      <button
+                        key={card.id}
+                        onClick={() => showCard(index)}
+                        aria-label={'Show card ' + (index + 1)}
+                        aria-current={isActive}
+                        style={{
+                          width: isActive ? '26px' : '12px',
+                          height: '12px',
+                          borderRadius: '999px',
+                          padding: 0,
+                          cursor: 'pointer',
+                          transition: 'all 0.25s ease',
+                          border: isWinner ? '1px solid #FFD700' : '1px solid rgba(0,229,255,0.5)',
+                          background: isWinner ? '#FFD700' : isActive ? '#00E5FF' : hasCurrent ? 'rgba(0,229,255,0.45)' : 'transparent',
+                          boxShadow: hasCurrent ? '0 0 10px rgba(0,229,255,0.8)' : 'none',
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <span style={{ fontSize: '11px', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#8B8BD4' }}>
+                  Card {activeCard + 1} of {cards.length} · swipe
+                </span>
+              </div>
+            )}
+
+            {swipeCards && <style>{'.nox-card-swiper::-webkit-scrollbar { display: none; }'}</style>}
             <motion.div
-              ref={cardRowRef}
-              className="flex justify-center gap-3 px-1 flex-wrap w-full"
-              style={{
+              ref={setCardRow}
+              onScroll={swipeCards ? onCardsScroll : undefined}
+              className={swipeCards ? 'nox-card-swiper w-full' : 'flex justify-center gap-3 px-1 flex-wrap w-full'}
+              style={swipeCards ? {
+                display: 'flex',
+                overflowX: 'auto',
+                scrollSnapType: 'x mandatory',
+                scrollbarWidth: 'none',
+                overscrollBehaviorX: 'contain',
+              } : {
                 ...(isWideScreen ? { flex: 1, minWidth: 0 } : {}),
                 ...(cardRowMaxWidth ? { maxWidth: cardRowMaxWidth + 'px', marginLeft: 'auto', marginRight: 'auto' } : {}),
               }}
@@ -1158,7 +1238,7 @@ function GameRoom() {
               {cards.map((card, index) => {
                 const isWinner = winningCardIndex === index;
                 const hasWinner = winningCardIndex !== null;
-                return (
+                const cardView = (
                   <motion.div
                     key={card.id}
                     animate={{
@@ -1199,6 +1279,12 @@ function GameRoom() {
                     />
                   </motion.div>
                 );
+                // Swipe view: each card takes the full width and snaps.
+                return swipeCards ? (
+                  <div key={card.id} style={{ flex: '0 0 100%', scrollSnapAlign: 'center', display: 'flex', justifyContent: 'center', padding: '0 4px' }}>
+                    {cardView}
+                  </div>
+                ) : cardView;
               })}
             </motion.div>
           </div>
