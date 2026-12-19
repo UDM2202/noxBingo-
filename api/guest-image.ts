@@ -18,3 +18,12 @@ export async function GET(req: Request): Promise<Response> {
     headers: { 'Cache-Control': 'public, immutable, no-transform, max-age=86400' },
   });
 }
+
+// Link-preview crawlers may check a picture with HEAD before fetching it;
+// answer like the GET would, without drawing it.
+export function HEAD(): Response {
+  return new Response(null, {
+    status: 200,
+    headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, immutable, no-transform, max-age=86400' },
+  });
+}
