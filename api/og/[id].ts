@@ -6,7 +6,7 @@
 // doesn't depend on how Vercel picks up the project's JSX settings.
 import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { ImageResponse } from '@vercel/og';
-import { displayName, fetchShareRow, formatOren, shareIdFromRequest, type ShareRow } from '../_lib/shareResult';
+import { displayName, fetchShareRow, formatOren, guestOutcomeFromRequest, shareIdFromRequest, type ShareRow } from '../_lib/shareResult';
 
 export const config = { runtime: 'edge' };
 
@@ -47,6 +47,20 @@ function resultBody(row: ShareRow, compact: boolean): ReactNode {
   );
 }
 
+function guestBody(outcome: 'win' | 'loss', compact: boolean): ReactNode {
+  const isWin = outcome === 'win';
+  return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: compact ? 16 : 24 } },
+    h('div', {
+      style: {
+        display: 'flex', fontSize: compact ? 80 : 88, fontWeight: 800, letterSpacing: '-0.02em',
+        whiteSpace: 'nowrap', color: isWin ? GOLD : LAVENDER,
+      },
+    }, isWin ? 'WON A FREE GAME' : 'PLAYED A FREE GAME'),
+    h('div', { style: { display: 'flex', fontSize: 36, color: LAVENDER } },
+      isWin ? 'Think you can beat that? Play free.' : 'Your turn to try. Play free.'),
+  );
+}
+
 function genericBody(compact: boolean): ReactNode {
   return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 } },
     h('div', { style: { display: 'flex', fontSize: compact ? 96 : 112, fontWeight: 800, color: GOLD } }, 'Play NoxBingo'),
@@ -58,7 +72,8 @@ export default async function handler(req: Request): Promise<Response> {
   const compact = new URL(req.url).searchParams.get('format') === 'x';
   const width = 1200;
   const height = compact ? 630 : 800;
-  const row = await fetchShareRow(shareIdFromRequest(req));
+  const guestOutcome = guestOutcomeFromRequest(req);
+  const row = guestOutcome ? null : await fetchShareRow(shareIdFromRequest(req));
 
   const card = h('div', {
     style: {
@@ -72,7 +87,7 @@ export default async function handler(req: Request): Promise<Response> {
       h('span', { style: { color: CYAN } }, 'NOX'),
       h('span', { style: { color: '#fff' } }, 'BINGO'),
     ),
-    row ? resultBody(row, compact) : genericBody(compact),
+    guestOutcome ? guestBody(guestOutcome, compact) : row ? resultBody(row, compact) : genericBody(compact),
     h('div', {
       style: {
         display: 'flex', fontSize: 30, color: CYAN, padding: '10px 28px', borderRadius: 12,
