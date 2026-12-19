@@ -5,6 +5,8 @@ import type { ShareResult } from '../hooks/useMultiplayer';
 import type { BingoCard } from '../types/game';
 
 const NAME_STORAGE_KEY = 'noxbingo-share-name';
+// Accounts tagged in every post shared to X.
+const X_TAGS = '@UlokajiD @TheGenesisForge';
 
 function cleanTypedName(raw: string): string {
   // eslint-disable-next-line no-control-regex
@@ -73,9 +75,9 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
   // Farcaster and X make signed-out players sign in first, and their
   // sign-in drops the drafted post. So on the website, also copy the
   // post, letting the player paste it once they're signed in.
-  function copyPostForAfterSignIn() {
+  function copyPostForAfterSignIn(postText = text) {
     if (env !== 'web' || !navigator.clipboard) return;
-    navigator.clipboard.writeText(`${text} ${shareUrl}`).then(() => setPostCopied(true)).catch(() => { /* ignore */ });
+    navigator.clipboard.writeText(`${postText} ${shareUrl}`).then(() => setPostCopied(true)).catch(() => { /* ignore */ });
   }
 
   function openExternal(url: string) {
@@ -95,8 +97,9 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
 
   function shareX() {
     lockInName();
-    copyPostForAfterSignIn();
-    openExternal(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`);
+    const xText = `${text} ${X_TAGS}`;
+    copyPostForAfterSignIn(xText);
+    openExternal(`https://x.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(shareUrl)}`);
   }
 
   async function copyLink() {
@@ -198,9 +201,9 @@ export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?
     ? 'I just won a free game of NoxBingo 🎱 Think you can beat me?'
     : 'Just played a free game of NoxBingo 🎱 Your turn to try!';
 
-  function copyPostForAfterSignIn() {
+  function copyPostForAfterSignIn(postText = text) {
     if (env !== 'web' || !navigator.clipboard) return;
-    navigator.clipboard.writeText(`${text} ${shareUrl}`).then(() => setPostCopied(true)).catch(() => { /* ignore */ });
+    navigator.clipboard.writeText(`${postText} ${shareUrl}`).then(() => setPostCopied(true)).catch(() => { /* ignore */ });
   }
 
   function openExternal(url: string) {
@@ -218,8 +221,9 @@ export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?
   }
 
   function shareX() {
-    copyPostForAfterSignIn();
-    openExternal(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`);
+    const xText = `${text} ${X_TAGS}`;
+    copyPostForAfterSignIn(xText);
+    openExternal(`https://x.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(shareUrl)}`);
   }
 
   async function copyLink() {
