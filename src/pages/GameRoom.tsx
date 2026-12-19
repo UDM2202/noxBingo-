@@ -476,6 +476,16 @@ function GameRoom() {
     return () => { if (victoryTimerRef.current) clearTimeout(victoryTimerRef.current); };
   }, [phase, winningCardIndex, bonusCardIndexes.length, showVictory]);
 
+  // Paid games: if the share result hasn't arrived a few seconds after the
+  // game ends (the connection may have dropped), ask the server again.
+  const needsShareResult = isMultiplayer && !isPractice && phase === 'finished' && !multi.shareResult;
+  const requestShareResult = multi.requestShareResult;
+  useEffect(() => {
+    if (!needsShareResult) return;
+    const timers = [4000, 10000, 20000].map(ms => setTimeout(requestShareResult, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [needsShareResult, requestShareResult]);
+
   function updateBalance(amount: number) {
     const newBal = balance + amount;
     setBalance(newBal);
