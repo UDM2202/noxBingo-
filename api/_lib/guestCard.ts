@@ -77,11 +77,11 @@ function cardView(card: GuestCard, won: boolean, cell: number): ReactNode {
       const base = { width: cell, height: cell, borderRadius: Math.round(cell * 0.16), display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' as const };
       let style: Record<string, unknown> = { ...base, border: '1px solid transparent' };
       if (onLine) {
-        style = { ...base, background: 'radial-gradient(circle at 50% 35%, rgba(255,215,0,0.38), rgba(255,215,0,0.10) 75%), #18185c', border: '2px solid rgba(255,215,0,0.95)', boxShadow: '0 0 18px rgba(255,215,0,0.55)' };
+        style = { ...base, background: 'linear-gradient(180deg, rgba(255,215,0,0.38), rgba(255,215,0,0.10)), #18185c', border: '2px solid rgba(255,215,0,0.95)' };
       } else if (isFree) {
-        style = { ...base, background: 'radial-gradient(circle at 50% 35%, rgba(255,215,0,0.22), rgba(255,215,0,0.06) 75%), #18185c', border: '1px solid rgba(255,215,0,0.45)' };
+        style = { ...base, background: 'linear-gradient(180deg, rgba(255,215,0,0.22), rgba(255,215,0,0.06)), #18185c', border: '1px solid rgba(255,215,0,0.45)' };
       } else if (isMarked) {
-        style = { ...base, background: 'radial-gradient(circle at 50% 35%, rgba(0,229,255,0.32), rgba(0,229,255,0.10) 75%), #18185c', border: '1px solid rgba(0,229,255,0.8)', boxShadow: '0 0 12px rgba(0,229,255,0.45)' };
+        style = { ...base, background: 'linear-gradient(180deg, rgba(0,229,255,0.32), rgba(0,229,255,0.10)), #18185c', border: '1px solid rgba(0,229,255,0.8)' };
       }
       const label = isFree
         ? h('div', { style: { display: 'flex', fontFamily: 'Inter', fontWeight: 800, fontSize: Math.round(cell * 0.24), color: GOLD } }, 'NOX')
@@ -89,7 +89,7 @@ function cardView(card: GuestCard, won: boolean, cell: number): ReactNode {
             style: {
               display: 'flex', fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: Math.round(cell * 0.3),
               color: isMarked ? '#fff' : '#D1D5DB',
-              textShadow: onLine ? '0 0 10px rgba(255,215,0,0.9)' : isMarked ? '0 0 8px rgba(0,229,255,0.9)' : 'none',
+              
             },
           }, String(card.numbers[i]));
       cells.push(h('div', { key: i, style }, isMarked || isFree ? seal(Math.round(cell * 0.82), GOLD_SEAL) : null, label));
@@ -102,7 +102,7 @@ function cardView(card: GuestCard, won: boolean, cell: number): ReactNode {
       display: 'flex', flexDirection: 'column', padding: Math.round(cell * 0.2), borderRadius: Math.round(cell * 0.24),
       background: 'linear-gradient(145deg, rgba(26,26,94,0.97), rgba(18,18,77,0.99))',
       border: won ? '2px solid rgba(255,215,0,0.9)' : '2px solid rgba(255,255,255,0.12)',
-      boxShadow: won ? '0 0 50px rgba(255,215,0,0.25)' : '0 10px 40px rgba(0,0,0,0.4)',
+      
     },
   },
     h('div', { style: { display: 'flex', gap, paddingBottom: Math.round(cell * 0.12), marginBottom: Math.round(cell * 0.14), borderBottom: '1px solid rgba(255,255,255,0.06)' } },
@@ -136,7 +136,7 @@ export function guestImage(outcome: 'win' | 'loss', card: GuestCard | null, comp
       style: {
         display: 'flex', fontFamily: 'Inter', fontWeight: 800, fontSize: won ? (compact ? 104 : 116) : (compact ? 74 : 80), whiteSpace: 'nowrap',
         letterSpacing: '-0.02em', lineHeight: 1, marginTop: compact ? 6 : 12,
-        color: won ? GOLD : LAVENDER, textShadow: won ? '0 0 40px rgba(255,215,0,0.45)' : 'none',
+        color: won ? GOLD : LAVENDER, 
       },
     }, won ? 'BINGO!' : 'SO CLOSE'),
     h('div', { style: { display: 'flex', fontFamily: 'Inter', fontWeight: 600, fontSize: compact ? 28 : 30, color: '#fff', whiteSpace: 'nowrap' } },
