@@ -155,16 +155,17 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
 
 /**
  * Sharing for guests' free games. The server only saves result cards
- * for paid games, so guests share a link to the site instead.
+ * for paid games, so guests share a fixed win or loss card instead.
  */
 export function GuestSharePanel({ won }: { won: boolean }) {
   const env = useAppEnv();
   const [copied, setCopied] = useState(false);
   const [postCopied, setPostCopied] = useState(false);
-  const shareUrl = window.location.origin;
+  // Links to the guest share page, which shows the win/loss picture card.
+  const shareUrl = `${window.location.origin}/r/guest-${won ? 'win' : 'loss'}`;
   const text = won
-    ? 'I just won a free game of NoxBingo 🎱 Think you can beat me? Play free:'
-    : 'Just played a free game of NoxBingo 🎱 Your turn, play free:';
+    ? 'I just won a free game of NoxBingo 🎱 Think you can beat me?'
+    : 'Just played a free game of NoxBingo 🎱 Your turn to try!';
 
   function copyPostForAfterSignIn() {
     if (env !== 'web' || !navigator.clipboard) return;

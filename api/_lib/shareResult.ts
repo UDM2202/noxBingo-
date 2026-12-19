@@ -24,6 +24,16 @@ export function shareIdFromRequest(req: Request): string | null {
   return ID_RE.test(candidate) ? candidate : null;
 }
 
+/**
+ * Guests' free games aren't saved, so their share links use fixed ids:
+ * /r/guest-win and /r/guest-loss. Returns the outcome, or null.
+ */
+export function guestOutcomeFromRequest(req: Request): 'win' | 'loss' | null {
+  const url = new URL(req.url);
+  const candidate = url.searchParams.get('id') || url.pathname.split('/').filter(Boolean).pop() || '';
+  return candidate === 'guest-win' ? 'win' : candidate === 'guest-loss' ? 'loss' : null;
+}
+
 export async function fetchShareRow(id: string | null): Promise<ShareRow | null> {
   if (!id) return null;
   const base = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;

@@ -2,7 +2,7 @@
 // make Farcaster and X show the result card. People are redirected to the
 // game; crawlers only read the tags. Unknown ids get a generic card so a
 // shared link never breaks.
-import { MINIAPP_ORIGIN, displayName, fetchShareRow, formatOren, shareIdFromRequest } from '../_lib/shareResult';
+import { MINIAPP_ORIGIN, displayName, fetchShareRow, formatOren, guestOutcomeFromRequest, shareIdFromRequest } from '../_lib/shareResult';
 
 export const config = { runtime: 'edge' };
 
@@ -18,7 +18,8 @@ function esc(value: string): string {
 export default async function handler(req: Request): Promise<Response> {
   const origin = new URL(req.url).origin;
   const id = shareIdFromRequest(req);
-  const row = await fetchShareRow(id);
+  const guestOutcome = guestOutcomeFromRequest(req);
+  const row = guestOutcome ? null : await fetchShareRow(id);
 
   let title = 'NoxBingo: Play Bingo, Win Crypto';
   let description = 'A real-money Solana bingo game. Pay with SOL or OREN, win OREN.';
@@ -32,9 +33,19 @@ export default async function handler(req: Request): Promise<Response> {
       : 'Your turn to try. Play NoxBingo.';
   }
 
-  const imagePath = row ? `/api/og/${row.id}` : '/api/og/generic';
+  if (guestOutcome) {
+    title = guestOutcome === 'win'
+      ? 'A player just won a free game of NoxBingo'
+      : 'A player just played a free game of NoxBingo';
+    description = guestOutcome === 'win'
+      ? 'Think you can beat that? Play NoxBingo free.'
+      : 'Your turn to try. Play NoxBingo free.';
+  }
+
+  const guestId = guestOutcome ? `guest-${guestOutcome}` : null;
+  const imagePath = guestId ? `/api/og/${guestId}` : row ? `/api/og/${row.id}` : '/api/og/generic';
   const imageUrl = origin + imagePath;
-  const pageUrl = row ? `${origin}/r/${row.id}` : origin + '/';
+  const pageUrl = guestId ? `${origin}/r/${guestId}` : row ? `${origin}/r/${row.id}` : origin + '/';
 
   const embed = (actionType: 'launch_miniapp' | 'launch_frame') => JSON.stringify({
     version: '1',
