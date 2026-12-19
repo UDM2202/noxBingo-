@@ -38,6 +38,7 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
     try { return cleanTypedName(localStorage.getItem(NAME_STORAGE_KEY) || ''); } catch { return ''; }
   });
   const [copied, setCopied] = useState(false);
+  const [postCopied, setPostCopied] = useState(false);
 
   useEffect(() => {
     if (env !== 'miniapp') return;
@@ -68,6 +69,14 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
     }
   }
 
+  // Farcaster and X make signed-out players sign in first, and their
+  // sign-in drops the drafted post. So on the website, also copy the
+  // post, letting the player paste it once they're signed in.
+  function copyPostForAfterSignIn() {
+    if (env !== 'web' || !navigator.clipboard) return;
+    navigator.clipboard.writeText(`${text} ${shareUrl}`).then(() => setPostCopied(true)).catch(() => { /* ignore */ });
+  }
+
   function openExternal(url: string) {
     if (env === 'miniapp') sdk.actions.openUrl(url);
     else window.open(url, '_blank', 'noopener,noreferrer');
@@ -79,11 +88,13 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
       sdk.actions.composeCast({ text, embeds: [shareUrl] }).catch(err => console.error('composeCast failed', err));
       return;
     }
+    copyPostForAfterSignIn();
     openExternal(`https://farcaster.xyz/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(shareUrl)}`);
   }
 
   function shareX() {
     lockInName();
+    copyPostForAfterSignIn();
     openExternal(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`);
   }
 
@@ -133,6 +144,11 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
         <button onClick={shareX} style={{ ...buttonStyle, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)', color: '#fff' }}>Share on X</button>
         <button onClick={copyLink} style={{ ...buttonStyle, border: '1px solid rgba(0,229,255,0.3)', background: 'rgba(0,229,255,0.08)', color: '#00E5FF' }}>{copied ? 'Copied' : 'Copy link'}</button>
       </div>
+      {postCopied && (
+        <p style={{ fontSize: '12px', color: '#8B8BD4', marginTop: '10px', textAlign: 'center' }}>
+          Your post is copied. If you're asked to sign in, paste it once you're in.
+        </p>
+      )}
     </div>
   );
 }
