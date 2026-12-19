@@ -3,6 +3,7 @@
 // game; crawlers only read the tags. Unknown ids get a generic card so a
 // shared link never breaks.
 import { MINIAPP_ORIGIN, displayName, fetchShareRow, formatOren, guestOutcomeFromRequest, shareIdFromRequest } from '../_lib/shareResult';
+import { parseGuestPathId } from '../_lib/guestCard';
 
 export const config = { runtime: 'edge' };
 
@@ -54,12 +55,23 @@ export default async function handler(req: Request): Promise<Response> {
     const q = keep.toString();
     return q ? '?' + q : '';
   })();
-  // Guest pictures are drawn by /api/guest-image (fast enough for X).
-  const imagePath = guestOutcome
+  // Newer guest links carry the card in the path instead (no query string).
+  const guestPath = guestOutcome
+    ? parseGuestPathId(new URL(req.url).searchParams.get('id') || new URL(req.url).pathname.split('/').filter(Boolean).pop() || '')
+    : null;
+  // Guest pictures are drawn by /api/gi or /api/guest-image (fast enough for X).
+  const imagePath = guestPath
+    ? `/api/gi/${guestPath.base}.png`
+    : guestOutcome
     ? `/api/guest-image?o=${guestOutcome}${guestQuery ? '&' + guestQuery.slice(1) : ''}`
     : row ? `/api/og/${row.id}` : '/api/og/generic';
   const imageUrl = origin + imagePath;
-  const pageUrl = guestId ? `${origin}/r/${guestId}${guestQuery}` : row ? `${origin}/r/${row.id}` : origin + '/';
+  const xImageUrl = guestPath
+    ? `${origin}/api/gi/${guestPath.base}-x.png`
+    : imageUrl + (imageUrl.includes('?') ? '&' : '?') + 'format=x';
+  const pageUrl = guestPath
+    ? `${origin}/r/${guestPath.base}`
+    : guestId ? `${origin}/r/${guestId}${guestQuery}` : row ? `${origin}/r/${row.id}` : origin + '/';
 
   const embed = (actionType: 'launch_miniapp' | 'launch_frame') => JSON.stringify({
     version: '1',
@@ -92,7 +104,7 @@ export default async function handler(req: Request): Promise<Response> {
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(title)}" />
 <meta name="twitter:description" content="${esc(description)}" />
-<meta name="twitter:image" content="${esc(imageUrl + (imageUrl.includes('?') ? '&' : '?') + 'format=x')}" />
+<meta name="twitter:image" content="${esc(xImageUrl)}" />
 <meta name="fc:miniapp" content="${esc(embed('launch_miniapp'))}" />
 <meta name="fc:frame" content="${esc(embed('launch_frame'))}" />
 <style>html,body{margin:0;background:#0B0B45;color:#fff;font-family:system-ui,sans-serif}main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center}a{color:#00E5FF}</style>

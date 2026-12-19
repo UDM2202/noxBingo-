@@ -31,7 +31,9 @@ export function shareIdFromRequest(req: Request): string | null {
 export function guestOutcomeFromRequest(req: Request): 'win' | 'loss' | null {
   const url = new URL(req.url);
   const candidate = url.searchParams.get('id') || url.pathname.split('/').filter(Boolean).pop() || '';
-  return candidate === 'guest-win' ? 'win' : candidate === 'guest-loss' ? 'loss' : null;
+  // guest-win / guest-loss, optionally followed by the card (-<numbers>-<mask>).
+  const match = /^guest-(win|loss)(?:-|$)/.exec(candidate);
+  return match ? (match[1] as 'win' | 'loss') : null;
 }
 
 export async function fetchShareRow(id: string | null): Promise<ShareRow | null> {
