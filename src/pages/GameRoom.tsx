@@ -30,6 +30,10 @@ import { BUY_OREN_URL } from '../lib/buyOren';
 // Manual daub marks for the game in progress. One entry, replaced by
 // the next game, so nothing builds up.
 const DAUB_MARKS_KEY = 'noxbingo-daub-marks';
+// Wide landscape screens (laptops, desktops) put the caller beside the
+// cards; there the cards may also grow bigger.
+const WIDE_SCREEN_QUERY = '(min-width: 1024px) and (orientation: landscape)';
+const WIDE_MAX_CELL = 84;
 
 function loadManualMarks(gameKey: string): Record<string, Set<string>> {
   try {
@@ -286,7 +290,18 @@ function GameRoom() {
   const phase = (isMultiplayer ? multi.phase : soloState.phase) ;
   const cards = isMultiplayer ? multi.cards : soloState.cards;
   // Sizes the bingo cells so the cards fit the screen (see the hook).
-  const cardRow = useCardCellSize(cards.length);
+  // Laptops and desktops get a side-by-side layout (see the game view).
+  const [isWideScreen, setIsWideScreen] = useState(() =>
+    typeof window.matchMedia === 'function' && window.matchMedia(WIDE_SCREEN_QUERY).matches
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(WIDE_SCREEN_QUERY);
+    const onChange = () => setIsWideScreen(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  const { ref: cardRowRef, cell: cardCell, maxRowWidth: cardRowMaxWidth } = useCardCellSize(cards.length, isWideScreen ? WIDE_MAX_CELL : undefined);
 
   // Daubing: 'auto' marks every called number; 'manual' lets the player
   // tap called numbers themselves. Display only: the server still spots
@@ -1060,7 +1075,19 @@ function GameRoom() {
         )}
 
         {(phase === 'playing' || phase === 'finished') && (
-          <>
+          // Laptops and desktops: caller on the left, cards on the right,
+          // so the cards get the full height. Phones: one column.
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: isWideScreen ? 'row' : 'column',
+              alignItems: isWideScreen ? 'flex-start' : 'center',
+              justifyContent: 'center',
+              gap: isWideScreen ? '40px' : 0,
+              width: '100%',
+            }}
+          >
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: isWideScreen ? '380px' : '100%', flexShrink: 0 }}>
             <motion.div
               className="flex flex-col items-center w-full"
               initial={{ opacity: 0 }}
@@ -1075,13 +1102,19 @@ function GameRoom() {
                   winningCardIndex={winningCardIndex}
                 />
               </div>
-              {drawnBalls.length > 0 && (
-                // Full width, so the sequence scrolls inside its own row
-                // instead of stretching the page sideways on phones.
-                <div style={{ marginBottom: '10px', width: '100%', display: 'flex', justifyContent: 'center' }}>
+              {/* Full width, so the sequence scrolls inside its own row
+                  instead of stretching the page sideways on phones. Before
+                  the first ball an invisible copy holds its space, so the
+                  cards don't jump down when it appears. */}
+              <div style={{ marginBottom: '10px', width: '100%', display: 'flex', justifyContent: 'center' }}>
+                {drawnBalls.length > 0 ? (
                   <DrawnSequence balls={drawnBalls} />
-                </div>
-              )}
+                ) : (
+                  <div aria-hidden="true" style={{ visibility: 'hidden', width: '100%', display: 'flex', justifyContent: 'center' }}>
+                    <DrawnSequence balls={[1]} />
+                  </div>
+                )}
+              </div>
             </motion.div>
 
             <div className="flex flex-col items-center gap-1" style={{ marginBottom: '10px' }}>
@@ -1109,10 +1142,15 @@ function GameRoom() {
                 </p>
               )}
             </div>
+          </div>
 
             <motion.div
-              ref={cardRow.ref}
+              ref={cardRowRef}
               className="flex justify-center gap-3 px-1 flex-wrap w-full"
+              style={{
+                ...(isWideScreen ? { flex: 1, minWidth: 0 } : {}),
+                ...(cardRowMaxWidth ? { maxWidth: cardRowMaxWidth + 'px', marginLeft: 'auto', marginRight: 'auto' } : {}),
+              }}
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: 'easeOut' }}
@@ -1149,7 +1187,7 @@ function GameRoom() {
                         saveManualMarks(marksGameKey, next);
                         play('daub');
                       }}
-                      cellSize={cardRow.cell}
+                      cellSize={cardCell}
                       /* Once the game ends every called number is shown,
                          so the winning line lights up even if a number
                          was missed. */
@@ -1163,7 +1201,7 @@ function GameRoom() {
                 );
               })}
             </motion.div>
-          </>
+          </div>
         )}
 
         {isMultiplayer && phase === 'idle' && (
