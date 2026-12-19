@@ -153,4 +153,79 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
   );
 }
 
+/**
+ * Sharing for guests' free games. The server only saves result cards
+ * for paid games, so guests share a link to the site instead.
+ */
+export function GuestSharePanel({ won }: { won: boolean }) {
+  const env = useAppEnv();
+  const [copied, setCopied] = useState(false);
+  const [postCopied, setPostCopied] = useState(false);
+  const shareUrl = window.location.origin;
+  const text = won
+    ? 'I just won a free game of NoxBingo 🎱 Think you can beat me? Play free:'
+    : 'Just played a free game of NoxBingo 🎱 Your turn, play free:';
+
+  function copyPostForAfterSignIn() {
+    if (env !== 'web' || !navigator.clipboard) return;
+    navigator.clipboard.writeText(`${text} ${shareUrl}`).then(() => setPostCopied(true)).catch(() => { /* ignore */ });
+  }
+
+  function openExternal(url: string) {
+    if (env === 'miniapp') sdk.actions.openUrl(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function shareFarcaster() {
+    if (env === 'miniapp') {
+      sdk.actions.composeCast({ text, embeds: [shareUrl] }).catch(err => console.error('composeCast failed', err));
+      return;
+    }
+    copyPostForAfterSignIn();
+    openExternal(`https://farcaster.xyz/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(shareUrl)}`);
+  }
+
+  function shareX() {
+    copyPostForAfterSignIn();
+    openExternal(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`);
+  }
+
+  async function copyLink() {
+    const isTouch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    if (env === 'web' && isTouch && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ text, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copy this link:', shareUrl);
+    }
+  }
+
+  const buttonStyle = { flex: '1 1 0', minWidth: '96px', padding: '10px 12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, fontSize: '13px' } as const;
+
+  return (
+    <div style={{ marginBottom: '24px', padding: '16px', borderRadius: '12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(0,229,255,0.2)', textAlign: 'left' }}>
+      <p style={{ fontSize: '11px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#5C5C9E', marginBottom: '10px', textAlign: 'center' }}>Share your game</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        <button onClick={shareFarcaster} style={{ ...buttonStyle, border: '1px solid rgba(138,99,210,0.6)', background: 'rgba(138,99,210,0.18)', color: '#C9B6F2' }}>Farcaster</button>
+        <button onClick={shareX} style={{ ...buttonStyle, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)', color: '#fff' }}>Share on X</button>
+        <button onClick={copyLink} style={{ ...buttonStyle, border: '1px solid rgba(0,229,255,0.3)', background: 'rgba(0,229,255,0.08)', color: '#00E5FF' }}>{copied ? 'Copied' : 'Copy link'}</button>
+      </div>
+      {postCopied && (
+        <p style={{ fontSize: '12px', color: '#8B8BD4', marginTop: '10px', textAlign: 'center' }}>
+          Your post is copied. If you're asked to sign in, paste it once you're in.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default SharePanel;
