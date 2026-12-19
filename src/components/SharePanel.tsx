@@ -187,8 +187,8 @@ export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?
   // Make the share pictures now, while the player reads the end screen,
   // so they're ready (cached) when Farcaster or X asks for them.
   useEffect(() => {
-    const image = `${window.location.origin}/api/guest-image?o=${won ? 'win' : 'loss'}${cardQuery ? '&' + cardQuery.slice(1) : ''}`;
-    for (const url of [image, image + '&format=x']) {
+    const image = `${window.location.origin}/api/og/guest-${won ? 'win' : 'loss'}${cardQuery}`;
+    for (const url of [image, image + (cardQuery ? '&' : '?') + 'format=x']) {
       fetch(url).catch(() => { /* only a head start */ });
     }
   }, [won, cardQuery]);

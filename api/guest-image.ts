@@ -4,8 +4,8 @@
 // edge allows, and X gives up on pictures that take too long.
 import type { ReactElement } from 'react';
 import { ImageResponse } from '@vercel/og';
-import { guestCardFromRequest, guestImage } from './_lib/guestCard';
-import { guestFonts } from './_lib/guestFonts';
+import { guestCardFromRequest, guestImage } from './_lib/guestCard.js';
+import { guestFonts } from './_lib/guestFonts.js';
 
 export async function GET(req: Request): Promise<Response> {
   const params = new URL(req.url).searchParams;
