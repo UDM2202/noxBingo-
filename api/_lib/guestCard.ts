@@ -138,7 +138,9 @@ const STARS: [number, number, number][] = [
 /** The whole guest share image. */
 export function guestImage(outcome: 'win' | 'loss', card: GuestCard | null, compact: boolean): ReactNode {
   const won = outcome === 'win';
-  const cell = compact ? 88 : 98;
+  // X lays its title bar over the bottom ~14% of the 1200x630 picture, so
+  // there the card is a little smaller and sits higher, clear of it.
+  const cell = compact ? 76 : 98;
   const gradientText = (text: string, gradient: string) =>
     h('span', { style: { backgroundImage: gradient, backgroundClip: 'text', color: 'transparent' } }, text);
 
@@ -179,6 +181,10 @@ export function guestImage(outcome: 'win' | 'loss', card: GuestCard | null, comp
       style: { position: 'absolute', left: `${y}%`, top: `${x}%`, width: size, height: size, borderRadius: size, background: 'rgba(255,255,255,0.55)' },
     })),
     left,
-    card ? cardView(card, won, cell) : null,
+    card
+      ? compact
+        ? h('div', { style: { display: 'flex', alignSelf: 'flex-start', marginTop: 34 } }, cardView(card, won, cell))
+        : cardView(card, won, cell)
+      : null,
   );
 }

@@ -125,7 +125,7 @@ function GameRoom() {
   const [victoryPhase, setVictoryPhase] = useState<'winning-cell' | 'card-scale' | 'caller-freeze' | 'overlay' | null>(null);
   const victoryTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { play, speakNumber, soundEnabled, toggleSound, voicePreset, changeVoice, previewVoice } = useAudio();
-  const { saveGameResult, getBalance, user: authUser, loading: authLoading } = useAuth();
+  const { saveGameResult, user: authUser, loading: authLoading } = useAuth();
   // "Play as Guest" = solo while signed out: a free practice game, no
   // wallet, no payment, no prizes. The server makes the final call (it
   // sends multi.practice), this just keeps the payment screen from showing.
@@ -145,18 +145,17 @@ function GameRoom() {
   // locally) is no longer used for 'solo' — its branches below simply
   // won't fire anymore since isMultiplayer is now true for this mode.
   const isMultiplayer = mode === 'create' || mode === 'join' || mode === 'solo';
+  // NOX points: read from the same place the lobby reads them, so both
+  // screens show the same number.
   const [balance, setBalance] = useState(() => {
-    // Load from DB async - start with localStorage fallback
-    return 1000;
+    try {
+      const saved = localStorage.getItem('noxbingo-balance');
+      const value = saved ? parseInt(saved, 10) : NaN;
+      return Number.isFinite(value) ? value : 1000;
+    } catch {
+      return 1000;
+    }
   });
-  useEffect(() => {
-    getBalance().then(bal => setBalance(bal));
-  }, []);
-
-
-  useEffect(() => {
-    getBalance().then(bal => setBalance(bal));
-  }, []);
 
 
   const [isHost] = useState(mode === 'create' || mode === 'solo');
