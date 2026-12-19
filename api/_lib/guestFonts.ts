@@ -1,6 +1,6 @@
 // The game's fonts (Inter, and JetBrains Mono for the numbers), embedded
 // in api/_fonts/fonts.ts so nothing has to be fetched.
-import { inter600, inter700, inter800, mono700 } from '../_fonts/fonts';
+import { inter600, inter700, inter800, mono700 } from '../_fonts/fonts.js';
 
 function fontData(base64: string): ArrayBuffer {
   const bin = atob(base64);
