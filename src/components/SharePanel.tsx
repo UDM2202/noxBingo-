@@ -181,7 +181,18 @@ export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?
   const [copied, setCopied] = useState(false);
   const [postCopied, setPostCopied] = useState(false);
   // Links to the guest share page, whose picture shows this card.
-  const shareUrl = `${window.location.origin}/r/guest-${won ? 'win' : 'loss'}${guestCardQuery(card, drawnBalls)}`;
+  const cardQuery = guestCardQuery(card, drawnBalls);
+  const shareUrl = `${window.location.origin}/r/guest-${won ? 'win' : 'loss'}${cardQuery}`;
+
+  // Make the share pictures now, while the player reads the end screen,
+  // so they're ready (cached) when Farcaster or X asks for them.
+  useEffect(() => {
+    const image = `${window.location.origin}/api/og/guest-${won ? 'win' : 'loss'}${cardQuery}`;
+    const join = cardQuery ? '&' : '?';
+    for (const url of [image, image + join + 'format=x']) {
+      fetch(url).catch(() => { /* only a head start */ });
+    }
+  }, [won, cardQuery]);
   const text = won
     ? 'I just won a free game of NoxBingo 🎱 Think you can beat me?'
     : 'Just played a free game of NoxBingo 🎱 Your turn to try!';
