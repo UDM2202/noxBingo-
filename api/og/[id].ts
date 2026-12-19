@@ -7,7 +7,7 @@
 import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { ImageResponse } from '@vercel/og';
 import { guestCardFromRequest, guestImage } from '../_lib/guestCard';
-import { inter600, inter700, inter800, mono700 } from '../_fonts/fonts';
+import { guestFonts } from '../_lib/guestFonts';
 import { displayName, fetchShareRow, formatOren, guestOutcomeFromRequest, shareIdFromRequest, type ShareRow } from '../_lib/shareResult';
 
 export const config = { runtime: 'edge' };
@@ -54,23 +54,6 @@ function genericBody(compact: boolean): ReactNode {
     h('div', { style: { display: 'flex', fontSize: compact ? 96 : 112, fontWeight: 800, color: GOLD } }, 'Play NoxBingo'),
     h('div', { style: { display: 'flex', fontSize: 36, color: LAVENDER } }, 'Real-money bingo on Solana. Win OREN.'),
   );
-}
-
-// The game's fonts (Inter, and JetBrains Mono for the numbers), embedded
-// in api/_fonts/fonts.ts so nothing has to be fetched.
-function fontData(base64: string): ArrayBuffer {
-  const bin = atob(base64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
-}
-function guestFonts() {
-  return [
-    { name: 'Inter', data: fontData(inter600), weight: 600 as const, style: 'normal' as const },
-    { name: 'Inter', data: fontData(inter700), weight: 700 as const, style: 'normal' as const },
-    { name: 'Inter', data: fontData(inter800), weight: 800 as const, style: 'normal' as const },
-    { name: 'JetBrains Mono', data: fontData(mono700), weight: 700 as const, style: 'normal' as const },
-  ];
 }
 
 export default async function handler(req: Request): Promise<Response> {
