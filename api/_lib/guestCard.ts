@@ -32,8 +32,11 @@ export function guestCardFromRequest(req: Request): GuestCard | null {
   const url = new URL(req.url);
   const params = url.searchParams;
   const fromPath = parseGuestPathId(params.get('id') || url.pathname.split('/').filter(Boolean).pop() || '');
-  const c = fromPath?.c ?? params.get('c') ?? '';
-  const m = fromPath?.m ?? params.get('m') ?? '';
+  return parseCard(fromPath?.c ?? params.get('c') ?? '', fromPath?.m ?? params.get('m') ?? '');
+}
+
+/** A card from its 25 dot-separated numbers and hex mask of called cells. Null if it isn't a real card. */
+export function parseCard(c: string, m: string): GuestCard | null {
   if (!/^\d{1,2}(\.\d{1,2}){24}$/.test(c) || !/^[0-9a-f]{1,7}$/i.test(m)) return null;
   const numbers = c.split('.').map(Number);
   const seen = new Set<number>();
@@ -54,7 +57,7 @@ export function guestCardFromRequest(req: Request): GuestCard | null {
 }
 
 /** Cells (row * 5 + col) on completed rows and columns. */
-function winningCells(marked: boolean[]): Set<number> {
+export function winningCells(marked: boolean[]): Set<number> {
   const cells = new Set<number>();
   for (let i = 0; i < 5; i++) {
     const row = [0, 1, 2, 3, 4].map(j => i * 5 + j);

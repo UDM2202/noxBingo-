@@ -27,6 +27,9 @@ function buildShareText(result: ShareResult, name: string | null): string {
 
 interface SharePanelProps {
   result: ShareResult;
+  // The card shown on the share picture (the winning card, or the best one).
+  card?: BingoCard;
+  drawnBalls?: number[];
   onSetShareName: (resultId: string, displayName: string, source: 'farcaster' | 'typed') => void;
 }
 
@@ -34,7 +37,7 @@ interface SharePanelProps {
  * Lets the player share their game result to Farcaster or X. Sharing is
  * always their choice; the name on the card is set once per result.
  */
-function SharePanel({ result, onSetShareName }: SharePanelProps) {
+function SharePanel({ result, onSetShareName, card, drawnBalls = [] }: SharePanelProps) {
   const env = useAppEnv();
   const [fcUsername, setFcUsername] = useState<string | null>(null);
   const [typedName, setTypedName] = useState(() => {
@@ -57,7 +60,17 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
 
   const trimmedTyped = typedName.trim();
   const shownName = fcUsername ? '@' + fcUsername : trimmedTyped || null;
-  const shareUrl = `${shareOrigin()}/r/${result.resultId}`;
+  // The link carries the card, which the share picture draws.
+  const shareId = `${result.resultId}${guestCardQuery(card, drawnBalls)}`;
+  const shareUrl = `${shareOrigin()}/r/${shareId}`;
+
+  // Make the share pictures now, while the player reads the end screen,
+  // so they're ready (cached) when Farcaster or X asks for them.
+  useEffect(() => {
+    for (const url of [`/api/pc/${shareId}.png`, `/api/pc/${shareId}-x.png`]) {
+      fetch(shareOrigin() + url).catch(() => { /* only a head start */ });
+    }
+  }, [shareId]);
   const text = buildShareText(result, shownName);
 
   // Send the card's name before the first share. Not awaited: the popup
