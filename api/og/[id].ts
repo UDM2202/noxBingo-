@@ -6,7 +6,8 @@
 // doesn't depend on how Vercel picks up the project's JSX settings.
 import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { ImageResponse } from '@vercel/og';
-import { guestCardFromRequest, guestImage } from '../_lib/guestCard';
+import { guestCardFromRequest } from '../_lib/guestCard';
+import { guestImage } from '../_lib/paidCard';
 import { guestFonts } from '../_lib/guestFonts';
 import { displayName, fetchShareRow, formatOren, guestOutcomeFromRequest, shareIdFromRequest, type ShareRow } from '../_lib/shareResult';
 
