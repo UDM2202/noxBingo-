@@ -4,6 +4,7 @@
 // shared link never breaks.
 import { MINIAPP_ORIGIN, displayName, fetchShareRow, formatOren, guestOutcomeFromRequest, shareIdFromRequest } from '../_lib/shareResult';
 import { parseGuestPathId } from '../_lib/guestCard';
+import { parsePaidPathId } from '../_lib/paidCard';
 
 export const config = { runtime: 'edge' };
 
@@ -21,8 +22,12 @@ export default async function handler(req: Request): Promise<Response> {
   // bare noxbingo.io address.
   const requestOrigin = new URL(req.url).origin;
   const origin = new URL(req.url).hostname === 'noxbingo.io' ? 'https://www.noxbingo.io' : requestOrigin;
-  const id = shareIdFromRequest(req);
   const guestOutcome = guestOutcomeFromRequest(req);
+  // Paid links: <result id>, optionally followed by the player's card.
+  const paid = guestOutcome
+    ? null
+    : parsePaidPathId(new URL(req.url).searchParams.get('id') || new URL(req.url).pathname.split('/').filter(Boolean).pop() || '');
+  const id = paid?.id ?? shareIdFromRequest(req);
   const row = guestOutcome ? null : await fetchShareRow(id);
 
   let title = 'NoxBingo: Play Bingo, Win Crypto';
@@ -67,17 +72,17 @@ export default async function handler(req: Request): Promise<Response> {
     ? `/api/gi/${guestPath.base}.png`
     : guestOutcome
     ? `/api/guest-image?o=${guestOutcome}${guestQuery ? '&' + guestQuery.slice(1) : ''}`
-    : row ? `/api/og/${row.id}.png` : '/api/og/generic';
+    : row ? `/api/pc/${paid?.base ?? row.id}.png` : '/api/og/generic';
   const imageUrl = origin + imagePath;
   // Plain .png paths (no query string), like the guest pictures, for X.
   const xImageUrl = guestPath
     ? `${origin}/api/gi/${guestPath.base}-x.png`
     : row
-    ? `${origin}/api/og/${row.id}-x.png`
+    ? `${origin}/api/pc/${paid?.base ?? row.id}-x.png`
     : imageUrl + (imageUrl.includes('?') ? '&' : '?') + 'format=x';
   const pageUrl = guestPath
     ? `${origin}/r/${guestPath.base}`
-    : guestId ? `${origin}/r/${guestId}${guestQuery}` : row ? `${origin}/r/${row.id}` : origin + '/';
+    : guestId ? `${origin}/r/${guestId}${guestQuery}` : row ? `${origin}/r/${paid?.base ?? row.id}` : origin + '/';
 
   const embed = (actionType: 'launch_miniapp' | 'launch_frame') => JSON.stringify({
     version: '1',

@@ -345,7 +345,13 @@ function VictoryOverlay({ winningCardIndex, bonusCardIndexes, roomCode, cards, d
 
         {shareResult && onSetShareName && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }}>
-            <SharePanel result={shareResult} onSetShareName={onSetShareName} />
+            <SharePanel
+              result={shareResult}
+              onSetShareName={onSetShareName}
+              drawnBalls={drawnBalls}
+              /* The winning card, or else the card with the most called numbers. */
+              card={shareResult.outcome === 'win' && winningCardIndex !== null ? cards[winningCardIndex] : bestGuestCard(cards, drawnBalls)}
+            />
           </motion.div>
         )}
 
