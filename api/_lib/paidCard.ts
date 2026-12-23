@@ -34,6 +34,9 @@ export type PaidResult = {
   name: string | null;
   // Farcaster names (@handle) are shown in cyan, typed names in white.
   farcasterName: boolean;
+  // Free (guest) games: a word in place of the amount, e.g. BINGO!
+  headline?: { label: string; big: string; size: number };
+  buttonText?: string;
 };
 
 // 🎰, drawn from the Twemoji graphic (CC-BY 4.0, Twitter / jdecked,
@@ -165,10 +168,11 @@ export function paidImage(result: PaidResult, card: GuestCard | null, compact: b
     }, sparkle(Math.round(badgeFont * 0.8), CYAN), `+${formatOren(result.noxBonus)} NOX BONUS`));
   }
 
-  const amount = formatOren(result.amountOren);
+  const amount = result.headline?.big ?? formatOren(result.amountOren);
+  const bigFont = result.headline ? Math.round(result.headline.size * (compact ? 0.83 : 1)) : bigSize;
   const left = h('div', {
     style: {
-      position: 'absolute', left: pad, top: compact ? 140 : 205, display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
+      position: 'absolute', left: pad, top: (compact ? 140 : 205) + (result.name ? 0 : compact ? 36 : 56), display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
     },
   },
     result.name
@@ -178,10 +182,12 @@ export function paidImage(result: PaidResult, card: GuestCard | null, compact: b
       : null,
     h('div', {
       style: { display: 'flex', marginTop: Math.round(10 * scale), fontFamily: 'Inter', fontWeight: 700, fontSize: Math.round(21 * scale), letterSpacing: '0.22em', color: '#9A9AD6' },
-    }, won ? 'JUST WON' : 'PLAYED AND LOST'),
+    }, result.headline?.label ?? (won ? 'JUST WON' : 'PLAYED AND LOST')),
     h('div', { style: { display: 'flex', alignItems: 'baseline', marginTop: compact ? -6 : -10 } },
-      h('div', { style: { display: 'flex', fontFamily: 'Inter', fontWeight: 800, fontSize: bigSize, letterSpacing: '-0.04em', color: amountColor, textShadow: amountGlow, lineHeight: 1.1 } }, amount),
-      h('div', { style: { display: 'flex', marginLeft: 12, fontFamily: 'Inter', fontWeight: 800, fontSize: Math.round(bigSize * 0.4), color: amountColor, textShadow: amountGlow } }, 'OREN'),
+      h('div', { style: { display: 'flex', fontFamily: 'Inter', fontWeight: 800, fontSize: bigFont, letterSpacing: '-0.04em', color: amountColor, textShadow: amountGlow, lineHeight: 1.1 } }, amount),
+      result.headline
+        ? null
+        : h('div', { style: { display: 'flex', marginLeft: 12, fontFamily: 'Inter', fontWeight: 800, fontSize: Math.round(bigSize * 0.4), color: amountColor, textShadow: amountGlow } }, 'OREN'),
     ),
     badges.length > 0
       ? h('div', { style: { display: 'flex', gap: 14, marginTop: compact ? 8 : 18 } }, ...badges)
@@ -218,6 +224,23 @@ export function paidImage(result: PaidResult, card: GuestCard | null, compact: b
         background: CYAN, boxShadow: '0 0 28px rgba(0,229,255,0.5)',
         fontFamily: 'Inter', fontWeight: 800, fontSize: Math.round(25 * scale), color: NAVY_TEXT,
       },
-    }, 'Play at noxbingo.io'),
+    }, result.buttonText ?? 'Play at noxbingo.io'),
   );
+}
+
+/** The free (guest) game share picture, in the same design. */
+export function guestImage(outcome: 'win' | 'loss', card: GuestCard | null, compact: boolean): ReactNode {
+  const won = outcome === 'win';
+  return paidImage({
+    outcome,
+    amountOren: 0,
+    jackpotOren: 0,
+    noxBonus: 0,
+    name: null,
+    farcasterName: false,
+    headline: won
+      ? { label: 'WON A FREE GAME', big: 'BINGO!', size: 150 }
+      : { label: 'PLAYED A FREE GAME', big: 'SO CLOSE', size: 112 },
+    buttonText: 'Play free at noxbingo.io',
+  }, card, compact);
 }
