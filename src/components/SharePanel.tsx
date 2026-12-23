@@ -57,7 +57,7 @@ function SharePanel({ result, onSetShareName }: SharePanelProps) {
 
   const trimmedTyped = typedName.trim();
   const shownName = fcUsername ? '@' + fcUsername : trimmedTyped || null;
-  const shareUrl = `${window.location.origin}/r/${result.resultId}`;
+  const shareUrl = `${shareOrigin()}/r/${result.resultId}`;
   const text = buildShareText(result, shownName);
 
   // Send the card's name before the first share. Not awaited: the popup
@@ -187,7 +187,7 @@ export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?
   // Links to the guest share page, whose picture shows this card.
   const cardQuery = guestCardQuery(card, drawnBalls);
   const guestId = `guest-${won ? 'win' : 'loss'}${cardQuery}`;
-  const shareUrl = `${window.location.origin}/r/${guestId}`;
+  const shareUrl = `${shareOrigin()}/r/${guestId}`;
 
   // Make the share pictures now, while the player reads the end screen,
   // so they're ready (cached) when Farcaster or X asks for them.
@@ -265,3 +265,9 @@ export function GuestSharePanel({ won, card, drawnBalls }: { won: boolean; card?
 }
 
 export default SharePanel;
+
+// Share links always use www: X shows no picture for the bare
+// noxbingo.io address.
+function shareOrigin(): string {
+  return window.location.hostname === 'noxbingo.io' ? 'https://www.noxbingo.io' : window.location.origin;
+}
