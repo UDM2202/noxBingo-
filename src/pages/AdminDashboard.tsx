@@ -26,7 +26,7 @@ interface GameConfig {
   nigeriaVpnCheck: boolean
   nigeriaTimeZoneCheck: boolean
   referralEnabled: boolean
-  referralsPerReward: number
+  referralMaxRewarded: number
   referralRewardNox: number
   referralRewardFreeGames: number
 }
@@ -716,7 +716,7 @@ function ReferralSection({
   onSave: (partial: Partial<GameConfig>, msg: string) => void
 }) {
   const [enabled, setEnabled] = useState(config.referralEnabled ?? true)
-  const [perReward, setPerReward] = useState(config.referralsPerReward ?? 5)
+  const [maxRewarded, setMaxRewarded] = useState(config.referralMaxRewarded ?? 5)
   const [rewardNox, setRewardNox] = useState(config.referralRewardNox ?? 250)
   const [rewardFreeGames, setRewardFreeGames] = useState(config.referralRewardFreeGames ?? 1)
   const [stats, setStats] = useState<ReferralStats | null>(null)
@@ -734,29 +734,30 @@ function ReferralSection({
         Invite Rewards
       </h2>
       <p style={{ fontSize: '12px', color: '#5C5C9E', marginBottom: '16px' }}>
-        Each signed-in player gets an invite link (shown in the lobby). A friend counts once they
-        sign up through it and play a paid game. Free games are 1-card solo games with the normal
-        paid odds and a real OREN prize.
+        Each signed-in player gets an invite link (shown in the lobby). Every friend who signs up
+        through it and plays a paid game earns the player the reward below, for their first friends
+        up to the limit. Free games are 1-card solo games with the normal paid odds and a real OREN
+        prize. Keep the About page FAQ in step if you change these.
       </p>
       <Checkbox checked={enabled} onChange={setEnabled} label="Invite rewards enabled" />
       <div style={{ display: 'flex', gap: '16px', marginBottom: '12px', flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: '150px' }}>
-          <label style={labelStyle}>Friends per reward</label>
-          <input type="number" min={1} step={1} value={perReward} onChange={(e) => setPerReward(Number(e.target.value))} style={inputStyle} />
+          <label style={labelStyle}>Max rewarded friends</label>
+          <input type="number" min={0} step={1} value={maxRewarded} onChange={(e) => setMaxRewarded(Number(e.target.value))} style={inputStyle} />
         </div>
         <div style={{ flex: 1, minWidth: '150px' }}>
-          <label style={labelStyle}>NOX per reward</label>
+          <label style={labelStyle}>NOX per friend</label>
           <input type="number" min={0} step={1} value={rewardNox} onChange={(e) => setRewardNox(Number(e.target.value))} style={inputStyle} />
         </div>
         <div style={{ flex: 1, minWidth: '150px' }}>
-          <label style={labelStyle}>Free games per reward</label>
+          <label style={labelStyle}>Free games per friend</label>
           <input type="number" min={0} step={1} value={rewardFreeGames} onChange={(e) => setRewardFreeGames(Number(e.target.value))} style={inputStyle} />
         </div>
       </div>
       <button
         onClick={() =>
           onSave(
-            { referralEnabled: enabled, referralsPerReward: perReward, referralRewardNox: rewardNox, referralRewardFreeGames: rewardFreeGames },
+            { referralEnabled: enabled, referralMaxRewarded: maxRewarded, referralRewardNox: rewardNox, referralRewardFreeGames: rewardFreeGames },
             'Invite rewards saved.'
           )
         }
