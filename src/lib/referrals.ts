@@ -13,7 +13,8 @@ export type ReferralInfo = {
   enabled: boolean;
   code: string;
   link: string;
-  perReward: number;
+  // Friends who earn the player a reward (the first N to play).
+  maxRewarded: number;
   rewardNox: number;
   rewardFreeGames: number;
   invited: number;
