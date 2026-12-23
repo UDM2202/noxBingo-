@@ -1,5 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { sdk } from '@farcaster/miniapp-sdk'
 import { loadReferralInfo, type ReferralInfo } from '../lib/referrals'
+import { useAppEnv } from '../appEnv'
+
+const INVITE_TEXT = 'Play NoxBingo with me and win OREN 🎱'
 
 /**
  * The signed-in player's invite link and how close they are to the next
@@ -9,6 +13,13 @@ import { loadReferralInfo, type ReferralInfo } from '../lib/referrals'
 export default function InvitePanel({ onNoxAdded }: { onNoxAdded?: (amount: number) => void }) {
   const [info, setInfo] = useState<ReferralInfo | null>(null)
   const [copied, setCopied] = useState(false)
+  const env = useAppEnv()
+  // Phones get their own share menu too; on computers it often flashes
+  // open and closes, so it's left out there.
+  const canNativeShare =
+    typeof navigator.share === 'function' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
 
   useEffect(() => {
     let cancelled = false
@@ -44,19 +55,37 @@ export default function InvitePanel({ onNoxAdded }: { onNoxAdded?: (amount: numb
     }
   }
 
-  async function shareLink() {
+  function openExternal(url: string) {
+    if (env === 'miniapp') void sdk.actions.openUrl(url)
+    else window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  function shareX() {
     if (!info) return
-    const text = 'Play Nox Bingo with me'
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Nox Bingo', text, url: info.link })
-        return
-      } catch {
-        /* closed the share sheet */
-        return
-      }
+    openExternal(`https://x.com/intent/tweet?text=${encodeURIComponent(INVITE_TEXT)}&url=${encodeURIComponent(info.link)}`)
+  }
+
+  function shareWhatsApp() {
+    if (!info) return
+    openExternal(`https://wa.me/?text=${encodeURIComponent(`${INVITE_TEXT} ${info.link}`)}`)
+  }
+
+  function shareFarcaster() {
+    if (!info) return
+    if (env === 'miniapp') {
+      sdk.actions.composeCast({ text: INVITE_TEXT, embeds: [info.link] }).catch(() => { /* closed */ })
+      return
     }
-    void copyLink()
+    openExternal(`https://farcaster.xyz/~/compose?text=${encodeURIComponent(INVITE_TEXT)}&embeds[]=${encodeURIComponent(info.link)}`)
+  }
+
+  async function shareMore() {
+    if (!info) return
+    try {
+      await navigator.share({ title: 'NoxBingo', text: INVITE_TEXT, url: info.link })
+    } catch {
+      /* closed the share menu */
+    }
   }
 
   return (
@@ -92,13 +121,24 @@ export default function InvitePanel({ onNoxAdded }: { onNoxAdded?: (amount: numb
       >
         {info.link}
       </div>
-      <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '10px' }}>
+      <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '10px' }}>
         <button onClick={copyLink} style={buttonStyle('#00E5FF')}>
           {copied ? 'Copied ✓' : 'Copy link'}
         </button>
-        <button onClick={shareLink} style={buttonStyle('#FFD700')}>
-          Share
+        <button onClick={shareX} style={buttonStyle('#FFFFFF')}>
+          X
         </button>
+        <button onClick={shareWhatsApp} style={buttonStyle('#25D366')}>
+          WhatsApp
+        </button>
+        <button onClick={shareFarcaster} style={buttonStyle('#C9B6F2')}>
+          Farcaster
+        </button>
+        {canNativeShare && (
+          <button onClick={shareMore} style={buttonStyle('#FFD700')}>
+            More…
+          </button>
+        )}
       </div>
       <div style={{ marginTop: '12px' }}>
         <div style={{ height: '6px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
