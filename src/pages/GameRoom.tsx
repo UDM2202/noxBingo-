@@ -26,6 +26,7 @@ import { loadPendingPayment, savePendingPayment, clearPendingPayment, type Pendi
 import { loadSession, markResultSaved } from '../utils/gameSession';
 import { useWalletBalances, formatBalance } from '../hooks/useWalletBalances';
 import { BUY_OREN_URL } from '../lib/buyOren';
+import { loadReferralInfo } from '../lib/referrals';
 
 // Manual daub marks for the game in progress. One entry, replaced by
 // the next game, so nothing builds up.
@@ -589,6 +590,23 @@ function GameRoom() {
     setPendingPayment(publicKey ? loadPendingPayment(publicKey.toBase58()) : null);
   }, [publicKey]);
 
+  // Free games earned through invites (signed-in solo games only).
+  const [freeGames, setFreeGames] = useState(0);
+  const [usingFreeGame, setUsingFreeGame] = useState(false);
+  const freeGameRoom = (multi.isSolo ?? mode === 'solo') && !!authUser && !multi.practice && !!multi.roomCode;
+  useEffect(() => {
+    if (!freeGameRoom) return;
+    let cancelled = false;
+    void loadReferralInfo().then(info => {
+      if (!cancelled && info) setFreeGames(info.enabled ? info.freeGames : 0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [freeGameRoom, multi.roomCode]);
+  // Waiting for the server's answer (an error lets the player try again).
+  const startingFreeGame = usingFreeGame && !meInRoom?.paidEntryFee && !multi.entryFeeError;
+
   // Once the server confirms the entry, the saved payment is done with.
   useEffect(() => {
     if (pendingPayment && meInRoom?.paidEntryFee) {
@@ -921,6 +939,35 @@ function GameRoom() {
                   Choose your cards
                 </p>
                 {balanceRow}
+                {multi.regionalPricing === 'NG' && (
+                  <p style={{ color: '#00E5FF', fontSize: '12px', textAlign: 'center' }}>
+                    🇳🇬 Nigeria price applied
+                  </p>
+                )}
+                {freeGames > 0 && isSoloRoom && (
+                  <motion.button
+                    onClick={() => {
+                      setUsingFreeGame(true);
+                      multi.enterFreeGame();
+                    }}
+                    disabled={startingFreeGame}
+                    style={{
+                      padding: '10px 24px',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      borderRadius: '10px',
+                      border: '1px solid rgba(0,229,255,0.5)',
+                      background: 'rgba(0,229,255,0.1)',
+                      color: '#00E5FF',
+                      cursor: startingFreeGame ? 'wait' : 'pointer',
+                      opacity: startingFreeGame ? 0.6 : 1,
+                    }}
+                    whileHover={{ scale: startingFreeGame ? 1 : 1.03 }}
+                    whileTap={{ scale: startingFreeGame ? 1 : 0.97 }}
+                  >
+                    {startingFreeGame ? 'Starting…' : `🎁 Play free (1 card) · ${freeGames} left`}
+                  </motion.button>
+                )}
                 <div className="flex gap-2 flex-wrap justify-center">
                   {multi.bundles.map(bundle => {
                     const isSelected = bundle.id === selectedBundleId;

@@ -92,6 +92,9 @@ type MultiplayerState = {
   // them here.
   jackpotEnabled: boolean;
   jackpotAmountOren: number;
+  // 'NG' when the server gave this player the Nigeria price (the bundles
+  // above are then already discounted).
+  regionalPricing: 'NG' | null;
   // Set the moment the server announces a jackpot hit (before the
   // on-chain transfer even starts) so the UI can show something
   // immediately rather than waiting for the payout to confirm.
@@ -156,6 +159,7 @@ function roomDefaults() {
     rakePercent: null,
     jackpotEnabled: false,
     jackpotAmountOren: 0,
+    regionalPricing: null,
     jackpotWon: false,
     jackpotWinnerId: null,
     jackpotWinnerName: null,
@@ -401,6 +405,7 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
                 rakePercent: typeof message.rakePercent === 'number' ? message.rakePercent : prev.rakePercent,
                 jackpotEnabled: message.jackpotEnabled ?? prev.jackpotEnabled,
                 jackpotAmountOren: message.jackpotAmountOren ?? prev.jackpotAmountOren,
+                regionalPricing: (message as { regionalPricing?: string }).regionalPricing === 'NG' ? 'NG' : null,
                 practice: (message as { practice?: boolean }).practice === true,
                 phase: 'lobby',
                 shareResult: null,
@@ -582,11 +587,11 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
 
   const createRoom = useCallback((playerName: string, walletAddress?: string | null, maxPlayers?: number, isSolo?: boolean) => {
     lastRequestRef.current = { mode: isSolo ? 'solo' : 'create', playerName, maxPlayers };
-    send({ type: 'create_room', playerName, walletAddress, maxPlayers, isSolo });
+    send({ type: 'create_room', playerName, walletAddress, maxPlayers, isSolo, timeZone: deviceTimeZone() });
   }, [send]);
   const joinRoom = useCallback((roomCode: string, playerName: string, walletAddress?: string | null) => {
     lastRequestRef.current = { mode: 'join', playerName };
-    send({ type: 'join_room', roomCode: roomCode.toUpperCase(), playerName, walletAddress });
+    send({ type: 'join_room', roomCode: roomCode.toUpperCase(), playerName, walletAddress, timeZone: deviceTimeZone() });
   }, [send]);
   const setWallet = useCallback((walletAddress: string, walletSignature?: string) => {
     // Clear the previous attempt's error first, so an old "Could not
@@ -632,5 +637,20 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
   const requestShareResult = useCallback(() => {
     send({ type: 'get_share_result' });
   }, [send]);
-  return { ...state, createRoom, joinRoom, setWallet, submitEntryFee, removePlayer, startGame, leaveRoom, setShareName, requestShareResult };
+  // Enters this solo game with a free game earned through invites.
+  const enterFreeGame = useCallback(() => {
+    setState(prev => ({ ...prev, entryFeeError: null }));
+    send({ type: 'use_free_game' });
+  }, [send]);
+  return { ...state, createRoom, joinRoom, setWallet, submitEntryFee, removePlayer, startGame, leaveRoom, setShareName, requestShareResult, enterFreeGame };
+}
+
+// The device's time zone (e.g. 'Africa/Lagos'), used by the server for
+// regional prices.
+function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
 }

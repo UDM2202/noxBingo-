@@ -13,6 +13,7 @@ import { loadSession } from '../utils/gameSession'
 import { usePageMeta } from '../hooks/usePageMeta'
 import NoxLoader from '../components/NoxLoader'
 import { loadGuestPrize } from '../lib/guestPrize'
+import InvitePanel from '../components/InvitePanel'
 
 function Lobby() {
   usePageMeta(
@@ -41,7 +42,7 @@ function Lobby() {
     return session && !session.finished ? session : null
   })
   const [username, setUsername] = useState('')
-  const [balance] = useState(() => {
+  const [balance, setBalance] = useState(() => {
     const saved = localStorage.getItem('noxbingo-balance')
     return saved ? parseInt(saved) : 1000
   })
@@ -679,6 +680,7 @@ function Lobby() {
               >
                 Play Solo
               </motion.button>
+              <InvitePanel onNoxAdded={amount => setBalance(b => b + amount)} />
               <div style={{ marginTop: '16px' }}>
                 <AddMiniAppButton />
               </div>
