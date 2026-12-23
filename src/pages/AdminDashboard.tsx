@@ -21,6 +21,14 @@ interface GameConfig {
   jackpotEnabled: boolean
   jackpotAmountOren: number
   jackpotOddsOneIn: number
+  nigeriaPricingEnabled: boolean
+  nigeriaDiscountPercent: number
+  nigeriaVpnCheck: boolean
+  nigeriaTimeZoneCheck: boolean
+  referralEnabled: boolean
+  referralsPerReward: number
+  referralRewardNox: number
+  referralRewardFreeGames: number
 }
 
 interface Stats {
@@ -271,6 +279,12 @@ function AdminDashboard() {
 
       {/* Jackpot */}
       <JackpotSection config={config} onSave={saveConfig} />
+
+      {/* Nigeria regional price */}
+      <NigeriaPricingSection config={config} onSave={saveConfig} />
+
+      {/* Invite rewards */}
+      <ReferralSection config={config} onSave={saveConfig} />
 
       {/* Farcaster notifications */}
       <NotificationsSection />
@@ -578,6 +592,185 @@ function JackpotSection({
       >
         Save
       </button>
+    </div>
+  )
+}
+
+function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '12px' }}>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+      />
+      <span style={{ fontSize: '14px', color: '#fff', fontWeight: 600 }}>{label}</span>
+    </label>
+  )
+}
+
+interface GeoCheck {
+  ip: string
+  country: string | null
+  vpnOrProxy: boolean
+  timeZone: string | null
+  nigeriaPrice: boolean
+}
+
+function NigeriaPricingSection({
+  config,
+  onSave,
+}: {
+  config: GameConfig
+  onSave: (partial: Partial<GameConfig>, msg: string) => void
+}) {
+  const [enabled, setEnabled] = useState(config.nigeriaPricingEnabled ?? true)
+  const [discount, setDiscount] = useState(config.nigeriaDiscountPercent ?? 36.67)
+  const [vpnCheck, setVpnCheck] = useState(config.nigeriaVpnCheck ?? true)
+  const [timeZoneCheck, setTimeZoneCheck] = useState(config.nigeriaTimeZoneCheck ?? true)
+  const [check, setCheck] = useState<GeoCheck | null>(null)
+  const [checkError, setCheckError] = useState<string | null>(null)
+  const multiplier = 1 - (Number(discount) || 0) / 100
+
+  async function runCheck() {
+    setCheckError(null)
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+      setCheck(await adminFetch('/admin/geo-check?tz=' + encodeURIComponent(tz)))
+    } catch (err) {
+      setCheckError(err instanceof Error ? err.message : 'Check failed')
+    }
+  }
+
+  return (
+    <div style={sectionStyle}>
+      <h2 style={{ fontSize: '14px', color: '#00E5FF', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        Nigeria Price
+      </h2>
+      <p style={{ fontSize: '12px', color: '#5C5C9E', marginBottom: '16px' }}>
+        Players confirmed to be in Nigeria get this discount on every bundle. Anyone the
+        server can't confirm (VPN, proxy, data-centre connection, or a lookup that fails)
+        pays the normal price. A solo win pays the usual multiple of what they paid.
+      </p>
+      <Checkbox checked={enabled} onChange={setEnabled} label="Nigeria price enabled" />
+      <div style={{ maxWidth: '220px', marginBottom: '12px' }}>
+        <label style={labelStyle}>Discount (%)</label>
+        <input
+          type="number"
+          min={0}
+          max={90}
+          step={0.01}
+          value={discount}
+          onChange={(e) => setDiscount(Number(e.target.value))}
+          style={inputStyle}
+        />
+      </div>
+      <p style={{ fontSize: '11px', color: '#8B8BD4', marginBottom: '12px' }}>
+        Nigeria prices:{' '}
+        {config.bundles.map(b => `${b.label} £${(Math.round(b.priceGBP * multiplier * 100) / 100).toFixed(2)}`).join(' · ')}
+      </p>
+      <Checkbox checked={vpnCheck} onChange={setVpnCheck} label="No discount on VPN / proxy connections" />
+      <Checkbox checked={timeZoneCheck} onChange={setTimeZoneCheck} label="Also require a Nigerian device time zone" />
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button
+          onClick={() =>
+            onSave(
+              { nigeriaPricingEnabled: enabled, nigeriaDiscountPercent: discount, nigeriaVpnCheck: vpnCheck, nigeriaTimeZoneCheck: timeZoneCheck },
+              'Nigeria price saved.'
+            )
+          }
+          style={saveButtonStyle}
+        >
+          Save
+        </button>
+        <button onClick={runCheck} style={{ ...saveButtonStyle, borderColor: 'rgba(255,215,0,0.4)', color: '#FFD700' }}>
+          Check my connection
+        </button>
+      </div>
+      {checkError && <p style={{ color: '#FF6464', fontSize: '12px', marginTop: '10px' }}>{checkError}</p>}
+      {check && (
+        <p style={{ fontSize: '12px', color: '#B8B8E8', marginTop: '10px' }}>
+          Country: {check.country ?? 'unknown'} · VPN/proxy: {check.vpnOrProxy ? 'yes' : 'no'} · Time zone: {check.timeZone || 'unknown'} ·{' '}
+          <strong style={{ color: check.nigeriaPrice ? '#00FF88' : '#FFD700' }}>
+            {check.nigeriaPrice ? 'would get the Nigeria price' : 'normal price'}
+          </strong>
+        </p>
+      )}
+    </div>
+  )
+}
+
+interface ReferralStats {
+  invited: number
+  qualified: number
+  rewards: number
+  freeGamesUsed: number
+}
+
+function ReferralSection({
+  config,
+  onSave,
+}: {
+  config: GameConfig
+  onSave: (partial: Partial<GameConfig>, msg: string) => void
+}) {
+  const [enabled, setEnabled] = useState(config.referralEnabled ?? true)
+  const [perReward, setPerReward] = useState(config.referralsPerReward ?? 5)
+  const [rewardNox, setRewardNox] = useState(config.referralRewardNox ?? 250)
+  const [rewardFreeGames, setRewardFreeGames] = useState(config.referralRewardFreeGames ?? 1)
+  const [stats, setStats] = useState<ReferralStats | null>(null)
+  const [statsError, setStatsError] = useState<string | null>(null)
+
+  useEffect(() => {
+    adminFetch('/admin/referral-stats')
+      .then(setStats)
+      .catch(err => setStatsError(err instanceof Error ? err.message : 'Not available'))
+  }, [])
+
+  return (
+    <div style={sectionStyle}>
+      <h2 style={{ fontSize: '14px', color: '#00E5FF', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        Invite Rewards
+      </h2>
+      <p style={{ fontSize: '12px', color: '#5C5C9E', marginBottom: '16px' }}>
+        Each signed-in player gets an invite link (shown in the lobby). A friend counts once they
+        sign up through it and play a paid game. Free games are 1-card solo games with the normal
+        paid odds and a real OREN prize.
+      </p>
+      <Checkbox checked={enabled} onChange={setEnabled} label="Invite rewards enabled" />
+      <div style={{ display: 'flex', gap: '16px', marginBottom: '12px', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: '150px' }}>
+          <label style={labelStyle}>Friends per reward</label>
+          <input type="number" min={1} step={1} value={perReward} onChange={(e) => setPerReward(Number(e.target.value))} style={inputStyle} />
+        </div>
+        <div style={{ flex: 1, minWidth: '150px' }}>
+          <label style={labelStyle}>NOX per reward</label>
+          <input type="number" min={0} step={1} value={rewardNox} onChange={(e) => setRewardNox(Number(e.target.value))} style={inputStyle} />
+        </div>
+        <div style={{ flex: 1, minWidth: '150px' }}>
+          <label style={labelStyle}>Free games per reward</label>
+          <input type="number" min={0} step={1} value={rewardFreeGames} onChange={(e) => setRewardFreeGames(Number(e.target.value))} style={inputStyle} />
+        </div>
+      </div>
+      <button
+        onClick={() =>
+          onSave(
+            { referralEnabled: enabled, referralsPerReward: perReward, referralRewardNox: rewardNox, referralRewardFreeGames: rewardFreeGames },
+            'Invite rewards saved.'
+          )
+        }
+        style={saveButtonStyle}
+      >
+        Save
+      </button>
+      <p style={{ fontSize: '12px', color: '#B8B8E8', marginTop: '12px' }}>
+        {stats
+          ? `${stats.invited} signed up through invites · ${stats.qualified} played a paid game · ${stats.rewards} rewards given · ${stats.freeGamesUsed} free games used`
+          : statsError
+            ? `Stats not available yet (${statsError}). Run the referrals SQL in Supabase.`
+            : 'Loading stats…'}
+      </p>
     </div>
   )
 }
