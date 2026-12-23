@@ -36,6 +36,10 @@ const FAQ: { q: string; a: string }[] = [
     a: 'Every card has one NOX square. If its number is drawn, you earn 25 NOX points for that card, so three cards hitting their NOX square earns 75 points. NOX points are reward points, not a token, and can’t be withdrawn. Collect 300 NOX points for a free game.',
   },
   {
+    q: 'How do referrals work?',
+    a: 'Sign in and you get your own invite link in the lobby. Share it with friends. When a friend signs up through your link and plays their first paid game, you earn 250 NOX points and 1 free game: a 1-card solo game with the normal paid odds and a real OREN prize. You are rewarded for each friend, up to your first 5 friends. Only new accounts count, and your own link does not count for you. Free games are used from the payment screen of a solo game.',
+  },
+  {
     q: 'How are draws made?',
     a: 'Every game is drawn by our server using cryptographically secure random number generation, and cards are generated fresh for each game. Payments and prize payouts happen on the Solana blockchain and can be viewed on Solscan.',
   },

@@ -37,8 +37,8 @@ export default function InvitePanel({ onNoxAdded }: { onNoxAdded?: (amount: numb
 
   if (!info || !info.enabled) return null
 
-  const per = Math.max(1, info.perReward)
-  const towardNext = info.qualified % per
+  const max = Math.max(0, info.maxRewarded)
+  const rewarded = Math.min(info.rewardsGranted, max)
   const rewardText = [
     info.rewardNox > 0 ? `${info.rewardNox.toLocaleString()} NOX` : null,
     info.rewardFreeGames > 0 ? `${info.rewardFreeGames} free game${info.rewardFreeGames === 1 ? '' : 's'}` : null,
@@ -105,7 +105,7 @@ export default function InvitePanel({ onNoxAdded }: { onNoxAdded?: (amount: numb
         INVITE FRIENDS
       </div>
       <p style={{ color: '#B8B8E8', fontSize: '12px', margin: '6px 0 10px' }}>
-        Every {per} friends who sign up with your link and play a paid game: {rewardText}.
+        Get {rewardText} for each friend who signs up with your link and plays a paid game. Limited to your first {max} friends.
       </p>
       <div
         style={{
@@ -142,10 +142,10 @@ export default function InvitePanel({ onNoxAdded }: { onNoxAdded?: (amount: numb
       </div>
       <div style={{ marginTop: '12px' }}>
         <div style={{ height: '6px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-          <div style={{ width: `${(towardNext / per) * 100}%`, height: '100%', background: '#FFD700' }} />
+          <div style={{ width: `${max > 0 ? (rewarded / max) * 100 : 0}%`, height: '100%', background: '#FFD700' }} />
         </div>
         <p style={{ color: '#8B8BD4', fontSize: '11px', marginTop: '6px' }}>
-          {towardNext}/{per} toward your next reward · {info.invited} signed up · {info.qualified} played
+          {rewarded}/{max} friends rewarded{rewarded >= max ? ' (offer used up)' : ''} · {info.invited} signed up · {info.qualified} played
           {info.freeGames > 0 && (
             <span style={{ color: '#FFD700' }}>
               {' · '}
