@@ -17,7 +17,10 @@ function esc(value: string): string {
 }
 
 export default async function handler(req: Request): Promise<Response> {
-  const origin = new URL(req.url).origin;
+  // Links and pictures always point at www: X shows no picture for the
+  // bare noxbingo.io address.
+  const requestOrigin = new URL(req.url).origin;
+  const origin = new URL(req.url).hostname === 'noxbingo.io' ? 'https://www.noxbingo.io' : requestOrigin;
   const id = shareIdFromRequest(req);
   const guestOutcome = guestOutcomeFromRequest(req);
   const row = guestOutcome ? null : await fetchShareRow(id);
@@ -64,10 +67,13 @@ export default async function handler(req: Request): Promise<Response> {
     ? `/api/gi/${guestPath.base}.png`
     : guestOutcome
     ? `/api/guest-image?o=${guestOutcome}${guestQuery ? '&' + guestQuery.slice(1) : ''}`
-    : row ? `/api/og/${row.id}` : '/api/og/generic';
+    : row ? `/api/og/${row.id}.png` : '/api/og/generic';
   const imageUrl = origin + imagePath;
+  // Plain .png paths (no query string), like the guest pictures, for X.
   const xImageUrl = guestPath
     ? `${origin}/api/gi/${guestPath.base}-x.png`
+    : row
+    ? `${origin}/api/og/${row.id}-x.png`
     : imageUrl + (imageUrl.includes('?') ? '&' : '?') + 'format=x';
   const pageUrl = guestPath
     ? `${origin}/r/${guestPath.base}`

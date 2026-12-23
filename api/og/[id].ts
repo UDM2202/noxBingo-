@@ -57,7 +57,10 @@ function genericBody(compact: boolean): ReactNode {
 }
 
 export default async function handler(req: Request): Promise<Response> {
-  const compact = new URL(req.url).searchParams.get('format') === 'x';
+  // /api/og/<id>.png and /api/og/<id>-x.png (the X size), or ?format=x.
+  const lastSegment = new URL(req.url).pathname.split('/').filter(Boolean).pop() || '';
+  const pathMatch = /^([A-Za-z0-9]+)(-x)?\.png$/.exec(lastSegment);
+  const compact = new URL(req.url).searchParams.get('format') === 'x' || !!pathMatch?.[2];
   const width = 1200;
   const height = compact ? 630 : 800;
   const guestOutcome = guestOutcomeFromRequest(req);
@@ -69,7 +72,7 @@ export default async function handler(req: Request): Promise<Response> {
       headers: { 'Cache-Control': 'public, immutable, no-transform, max-age=86400' },
     });
   }
-  const row = await fetchShareRow(shareIdFromRequest(req));
+  const row = await fetchShareRow(pathMatch ? (/^[A-Za-z0-9]{10}$/.test(pathMatch[1]) ? pathMatch[1] : null) : shareIdFromRequest(req));
 
   const card = h('div', {
     style: {
