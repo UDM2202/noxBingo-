@@ -4,7 +4,8 @@
 // size X uses. Same drawing as /api/guest-image.
 import type { ReactElement } from 'react';
 import { ImageResponse } from '@vercel/og';
-import { guestCardFromRequest, guestImage, parseGuestPathId } from '../_lib/guestCard.js';
+import { guestCardFromRequest, parseGuestPathId } from '../_lib/guestCard.js';
+import { guestImage } from '../_lib/paidCard.js';
 import { guestFonts } from '../_lib/guestFonts.js';
 
 const CACHE = 'public, immutable, no-transform, max-age=86400';
