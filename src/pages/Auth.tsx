@@ -77,12 +77,15 @@ function Auth() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {!isLogin && (
-            <input type="text" placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)}
+            <input type="text" name="nickname" placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)}
+              autoComplete="nickname" autoCapitalize="none" autoCorrect="off" spellCheck={false}
               style={{ width: '100%', padding: '14px 18px', backgroundColor: '#1A1A5E', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '15px', outline: 'none', boxSizing: 'border-box' }} />
           )}
-          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
+          <input type="email" name="email" inputMode="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             style={{ width: '100%', padding: '14px 18px', backgroundColor: '#1A1A5E', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '15px', outline: 'none', boxSizing: 'border-box' }} />
-          <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)}
+          <input type="password" name="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)}
+            autoComplete={isLogin ? 'current-password' : 'new-password'} autoCapitalize="none" autoCorrect="off" spellCheck={false}
             style={{ width: '100%', padding: '14px 18px', backgroundColor: '#1A1A5E', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '15px', outline: 'none', boxSizing: 'border-box' }} />
           
           <motion.button type="submit" disabled={loading}
