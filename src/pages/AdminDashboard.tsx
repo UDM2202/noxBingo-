@@ -40,6 +40,8 @@ interface Stats {
   games?: {
     all: GameCounts
     last24h: GameCounts
+    // Missing until the 7-day SQL update is run in Supabase.
+    last7d?: GameCounts
   } | null
 }
 
@@ -236,6 +238,7 @@ function AdminDashboard() {
               <tr style={{ color: '#8B8BD4', textAlign: 'left' }}>
                 <th style={{ padding: '4px 16px 4px 0', fontWeight: 500 }}></th>
                 <th style={{ padding: '4px 16px 4px 0', fontWeight: 500 }}>Last 24h</th>
+                <th style={{ padding: '4px 16px 4px 0', fontWeight: 500 }}>Last 7 days</th>
                 <th style={{ padding: '4px 16px 4px 0', fontWeight: 500 }}>All time</th>
               </tr>
             </thead>
@@ -250,6 +253,7 @@ function AdminDashboard() {
                 <tr key={key}>
                   <td style={{ padding: '4px 16px 4px 0', color: '#B8B8E8' }}>{label}</td>
                   <td style={{ padding: '4px 16px 4px 0' }}>{stats.games!.last24h[key]}</td>
+                  <td style={{ padding: '4px 16px 4px 0' }}>{stats.games!.last7d?.[key] ?? '—'}</td>
                   <td style={{ padding: '4px 16px 4px 0' }}>{stats.games!.all[key]}</td>
                 </tr>
               ))}
