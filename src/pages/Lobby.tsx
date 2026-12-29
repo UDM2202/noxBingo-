@@ -31,6 +31,16 @@ function Lobby() {
   // A free multiplayer room: no payment, no prizes, guests welcome.
   const [free, setFree] = useState(false)
   const freeParam = free ? '&free=1' : ''
+  // Admins can switch free rooms off; the button is hidden then.
+  const [freeRoomsOn, setFreeRoomsOn] = useState(true)
+  useEffect(() => {
+    fetch((import.meta.env.VITE_API_URL || 'http://localhost:3001') + '/features')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && typeof data.freeMultiplayer === 'boolean') setFreeRoomsOn(data.freeMultiplayer)
+      })
+      .catch(() => {})
+  }, [])
   const { play } = useAudio()
   const { user, loading, signOut } = useAuth()
   // A guest prize won on this device and not yet claimed.
@@ -351,7 +361,7 @@ function Lobby() {
               borderRadius: '12px',
               color: '#00E5FF',
               cursor: 'pointer',
-              marginBottom: '32px',
+              margin: '0 6px 32px',
               opacity: isInitiating ? 0.5 : 1,
             }}
             whileHover={{ scale: 1.02 }}
@@ -372,7 +382,7 @@ function Lobby() {
               borderRadius: '12px',
               color: '#B8B8E8',
               cursor: 'pointer',
-              marginBottom: '24px',
+              margin: '0 6px 24px',
             }}
             whileHover={{ scale: 1.02, borderColor: 'rgba(184,184,232,0.5)', color: '#D0D0F0' }}
             whileTap={{ scale: 0.98 }}
@@ -699,7 +709,7 @@ function Lobby() {
               >
                 Play Solo
               </motion.button>
-              <motion.button
+              {freeRoomsOn && <motion.button
                 onClick={() => { setFree(true); setMode('create') }}
                 style={{
                   padding: '14px 44px',
@@ -718,7 +728,7 @@ function Lobby() {
                 whileTap={{ scale: 0.98 }}
               >
                 Free Room with Friends
-              </motion.button>
+              </motion.button>}
               <InvitePanel onNoxAdded={amount => setBalance(b => b + amount)} />
               <div style={{ marginTop: '16px' }}>
                 <AddMiniAppButton />
@@ -801,7 +811,7 @@ function Lobby() {
               </button>
             </div>
             <div style={{ marginTop: '12px' }}>
-              <motion.button
+              {freeRoomsOn && <motion.button
                 onClick={() => { setFree(true); setMode('create') }}
                 style={{
                   padding: '14px 44px',
@@ -820,7 +830,7 @@ function Lobby() {
                 whileTap={{ scale: 0.98 }}
               >
                 Free Room with Friends
-              </motion.button>
+              </motion.button>}
             </div>
             <div style={{ marginTop: '16px' }}>
               <AddMiniAppButton />

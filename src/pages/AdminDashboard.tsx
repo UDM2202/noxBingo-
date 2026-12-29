@@ -26,6 +26,7 @@ interface GameConfig {
   nigeriaVpnCheck: boolean
   nigeriaTimeZoneCheck: boolean
   referralEnabled: boolean
+  freeMultiplayerEnabled?: boolean
   referralMaxRewarded: number
   referralRewardNox: number
   referralRewardFreeGames: number
@@ -288,6 +289,7 @@ function AdminDashboard() {
       <NigeriaPricingSection config={config} onSave={saveConfig} />
 
       {/* Invite rewards */}
+      <FreeRoomsSection config={config} onSave={saveConfig} />
       <ReferralSection config={config} onSave={saveConfig} />
 
       {/* Farcaster notifications */}
@@ -776,6 +778,63 @@ function ReferralSection({
             ? `Stats not available yet (${statsError}). Run the referrals SQL in Supabase.`
             : 'Loading stats…'}
       </p>
+    </div>
+  )
+}
+
+// Free multiplayer rooms (guests and signed-in players, no prizes).
+// One tap turns them on or off and saves straight away.
+function FreeRoomsSection({
+  config,
+  onSave,
+}: {
+  config: GameConfig
+  onSave: (partial: Partial<GameConfig>, msg: string) => void
+}) {
+  const on = config.freeMultiplayerEnabled ?? true
+  return (
+    <div style={sectionStyle}>
+      <h2 style={{ fontSize: '14px', color: '#00E5FF', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        Guest Multiplayer (Free Rooms)
+      </h2>
+      <p style={{ fontSize: '12px', color: '#5C5C9E', marginBottom: '16px' }}>
+        The "Free Room with Friends" button in the lobby. Guests and signed-in players can create or
+        join free rooms with no payment and no prizes. Turning it off hides the button and stops new
+        free rooms; games already running finish normally.
+      </p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <button
+          role="switch"
+          aria-checked={on}
+          onClick={() => onSave({ freeMultiplayerEnabled: !on }, on ? 'Free rooms turned off.' : 'Free rooms turned on.')}
+          style={{
+            position: 'relative',
+            width: '52px',
+            height: '28px',
+            borderRadius: '14px',
+            border: '1px solid ' + (on ? 'rgba(0,229,255,0.6)' : 'rgba(255,255,255,0.2)'),
+            background: on ? 'rgba(0,229,255,0.25)' : 'rgba(255,255,255,0.06)',
+            cursor: 'pointer',
+            padding: 0,
+          }}
+        >
+          <span
+            style={{
+              position: 'absolute',
+              top: '3px',
+              left: on ? '27px' : '3px',
+              width: '20px',
+              height: '20px',
+              borderRadius: '50%',
+              background: on ? '#00E5FF' : '#5C5C9E',
+              transition: 'left 0.15s',
+            }}
+          />
+        </button>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: on ? '#00E5FF' : '#8B8BD4' }}>
+          {on ? 'ON — free rooms are open' : 'OFF — free rooms are closed'}
+        </span>
+      </div>
     </div>
   )
 }
