@@ -71,6 +71,8 @@ function GameRoom() {
   const mode = searchParams.get('mode') || 'solo';
   const playerName = searchParams.get('name') || 'Player';
   const maxPlayers = parseInt(searchParams.get('maxPlayers') || '6', 10);
+  // A free multiplayer room: no payment, no prizes, open to guests.
+  const freeRequested = searchParams.get('free') === '1';
 
   // A seat this browser still holds for THIS page's game: the same room
   // code in the URL, or a solo game still in progress. When there is one,
@@ -131,7 +133,8 @@ function GameRoom() {
   // wallet, no payment, no prizes. The server makes the final call (it
   // sends multi.practice), this just keeps the payment screen from showing.
   const isGuestSolo = mode === 'solo' && !authLoading && !authUser;
-  const isPractice = multi.practice || isGuestSolo;
+  const isFreeRoom = mode !== 'solo' && (freeRequested || multi.practice);
+  const isPractice = multi.practice || isGuestSolo || isFreeRoom;
 
   const prevDrawIndex = useRef(-1);
   const prevPhase = useRef(soloState.phase);
@@ -185,11 +188,11 @@ function GameRoom() {
     // immediately just means the room code appears as soon as the
     // server actually responds.
     if (mode === 'create') {
-      multi.createRoom(playerName, wallet, maxPlayers);
+      multi.createRoom(playerName, wallet, maxPlayers, false, freeRequested);
     } else if (mode === 'solo') {
       multi.createRoom(playerName, wallet, 1, true);
     } else if (mode === 'join' && roomCode && roomCode !== 'new') {
-      multi.joinRoom(roomCode, playerName, wallet);
+      multi.joinRoom(roomCode, playerName, wallet, freeRequested);
     }
   }
 
@@ -810,7 +813,18 @@ function GameRoom() {
               ))}
             </div>
 
-            {isPractice && (
+            {isFreeRoom && (
+              <div className="flex flex-col items-center gap-2">
+                <p style={{ color: '#00E5FF', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
+                  Free room
+                </p>
+                <p style={{ color: '#8B8BD4', fontSize: '13px', textAlign: 'center', maxWidth: '300px' }}>
+                  No wallet and no payment needed, and no prizes. Share the room code {multi.roomCode} so friends can join.
+                </p>
+              </div>
+            )}
+
+            {isPractice && !isFreeRoom && (
               <div className="flex flex-col items-center gap-2">
                 <p style={{ color: '#00E5FF', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
                   Free practice game
@@ -1103,10 +1117,10 @@ function GameRoom() {
             </>)}
 
             {(() => {
-              const notReady = multi.players.filter(p => !p.walletAddress || !p.paidEntryFee);
-              const allReady = notReady.length === 0;
+              const notReady = isFreeRoom ? [] : multi.players.filter(p => !p.walletAddress || !p.paidEntryFee);
+              const allReady = isFreeRoom ? multi.practice : notReady.length === 0;
 
-              if (isPractice) {
+              if (isPractice && !isFreeRoom) {
                 return (
                   <p style={{ color: '#8B8BD4', fontSize: '13px', textAlign: 'center' }}>
                     {multi.practice
@@ -1132,7 +1146,12 @@ function GameRoom() {
 
               return (
                 <>
-                  {!allReady && (
+                  {isFreeRoom && !isHost && multi.practice && (
+                    <p style={{ color: '#8B8BD4', fontSize: '13px', textAlign: 'center' }}>
+                      Waiting for the host to start the game…
+                    </p>
+                  )}
+                  {!allReady && !isFreeRoom && (
                     <p style={{ color: '#FFD700', fontSize: '13px', textAlign: 'center', maxWidth: '320px' }}>
                       Waiting on {notReady.map(p => p.name).join(', ')} to connect a wallet and pay for{' '}
                       cards — the game can't start until everyone has.

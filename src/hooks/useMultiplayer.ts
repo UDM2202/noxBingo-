@@ -192,7 +192,7 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
   // submit_entry_fee only goes out once the server knows who we are).
   const gateOpenRef = useRef(false);
   const activeSessionRef = useRef<StoredSession | null>(resumeSession);
-  const lastRequestRef = useRef<{ mode: GameMode; playerName: string; maxPlayers?: number } | null>(null);
+  const lastRequestRef = useRef<{ mode: GameMode; playerName: string; maxPlayers?: number; free?: boolean } | null>(null);
   const replacedRef = useRef(false);
   // Whether the seat a failed resume was for belonged to a started game.
   const failedRoomStartedRef = useRef(false);
@@ -253,6 +253,7 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
             mode: meta?.mode,
             playerName: meta?.playerName,
             maxPlayers: meta?.maxPlayers,
+            free: meta?.free,
           });
           break;
         }
@@ -585,13 +586,14 @@ export function useMultiplayer({ resumeSession = null }: Options = {}) {
     };
   }, []);
 
-  const createRoom = useCallback((playerName: string, walletAddress?: string | null, maxPlayers?: number, isSolo?: boolean) => {
-    lastRequestRef.current = { mode: isSolo ? 'solo' : 'create', playerName, maxPlayers };
-    send({ type: 'create_room', playerName, walletAddress, maxPlayers, isSolo, timeZone: deviceTimeZone() });
+  // free: a free multiplayer room (no payment, no prizes), open to guests.
+  const createRoom = useCallback((playerName: string, walletAddress?: string | null, maxPlayers?: number, isSolo?: boolean, free?: boolean) => {
+    lastRequestRef.current = { mode: isSolo ? 'solo' : 'create', playerName, maxPlayers, free };
+    send({ type: 'create_room', playerName, walletAddress, maxPlayers, isSolo, timeZone: deviceTimeZone(), ...(free ? { free: true } : {}) });
   }, [send]);
-  const joinRoom = useCallback((roomCode: string, playerName: string, walletAddress?: string | null) => {
-    lastRequestRef.current = { mode: 'join', playerName };
-    send({ type: 'join_room', roomCode: roomCode.toUpperCase(), playerName, walletAddress, timeZone: deviceTimeZone() });
+  const joinRoom = useCallback((roomCode: string, playerName: string, walletAddress?: string | null, free?: boolean) => {
+    lastRequestRef.current = { mode: 'join', playerName, free };
+    send({ type: 'join_room', roomCode: roomCode.toUpperCase(), playerName, walletAddress, timeZone: deviceTimeZone(), ...(free ? { free: true } : {}) });
   }, [send]);
   const setWallet = useCallback((walletAddress: string, walletSignature?: string) => {
     // Clear the previous attempt's error first, so an old "Could not

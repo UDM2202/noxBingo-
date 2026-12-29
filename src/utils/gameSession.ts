@@ -18,6 +18,8 @@ export type StoredSession = {
   mode?: GameMode;
   playerName?: string;
   maxPlayers?: number;
+  // A free multiplayer room (no payment, no prizes).
+  free?: boolean;
   started?: boolean;
   finished?: boolean;
 };
