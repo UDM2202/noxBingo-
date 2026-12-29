@@ -20,7 +20,11 @@ function formatOren(amount: number): string {
 function buildShareText(result: ShareResult, name: string | null): string {
   if (result.outcome === 'win') {
     const jackpot = result.jackpotOren > 0 ? ` + ${formatOren(result.jackpotOren)} OREN jackpot!` : '';
-    return `${name ?? 'I'} just won ${formatOren(result.amountOren)} OREN on NoxBingo 🎱${jackpot} Think you can beat that?`;
+    const nox = result.noxBonus > 0 ? ` + ${formatOren(result.noxBonus)} NOX` : '';
+    return `${name ?? 'I'} just won ${formatOren(result.amountOren)} OREN${nox} on NoxBingo 🎱${jackpot} Think you can beat that?`;
+  }
+  if (result.noxBonus > 0) {
+    return `${name ?? 'I'} won ${formatOren(result.noxBonus)} NOX on NoxBingo. Your turn to try 🎱`;
   }
   return `${name ?? 'I'} lost ${formatOren(result.amountOren)} OREN on NoxBingo. Your turn to try 🎱`;
 }
