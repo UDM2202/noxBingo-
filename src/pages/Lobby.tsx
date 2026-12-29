@@ -28,6 +28,9 @@ function Lobby() {
   const [mode, setMode] = useState<'select' | 'create' | 'join'>('select')
   const [prizeTier, setPrizeTier] = useState('standard')
   const [maxPlayers, setMaxPlayers] = useState(6)
+  // A free multiplayer room: no payment, no prizes, guests welcome.
+  const [free, setFree] = useState(false)
+  const freeParam = free ? '&free=1' : ''
   const { play } = useAudio()
   const { user, loading, signOut } = useAuth()
   // A guest prize won on this device and not yet claimed.
@@ -89,7 +92,7 @@ function Lobby() {
     setIsInitiating(true)
     play('gameStart')
     navigate(
-      '/room/new?mode=create&name=' + encodeURIComponent(playerName) + '&prize=' + prizeTier + '&maxPlayers=' + maxPlayers
+      '/room/new?mode=create&name=' + encodeURIComponent(playerName) + '&prize=' + prizeTier + '&maxPlayers=' + maxPlayers + freeParam
     )
   }
 
@@ -99,6 +102,7 @@ function Lobby() {
     const params = new URLSearchParams({ mode: savedGame.mode || 'join' })
     if (savedGame.playerName) params.set('name', savedGame.playerName)
     if (savedGame.maxPlayers) params.set('maxPlayers', String(savedGame.maxPlayers))
+    if (savedGame.free) params.set('free', '1')
     navigate('/room/' + savedGame.roomCode + '?' + params.toString())
   }
 
@@ -107,7 +111,7 @@ function Lobby() {
     setIsInitiating(true)
     play('gameStart')
     navigate(
-      '/room/' + roomCode.toUpperCase() + '?mode=join&name=' + encodeURIComponent(playerName)
+      '/room/' + roomCode.toUpperCase() + '?mode=join&name=' + encodeURIComponent(playerName) + freeParam
     )
   }
 
@@ -157,8 +161,23 @@ function Lobby() {
               marginBottom: '40px',
             }}
           >
-            {mode === 'create' ? 'Create Room' : 'Join Room'}
+            {free ? (mode === 'create' ? 'Free Room' : 'Join Free Room') : mode === 'create' ? 'Create Room' : 'Join Room'}
           </motion.h2>
+
+          {free && (
+            <div style={{ marginBottom: '20px' }}>
+              <p style={{ color: '#8B8BD4', fontSize: '13px', marginBottom: '8px' }}>
+                Play with friends for free. No wallet, no payment and no prizes.
+              </p>
+              <button
+                type="button"
+                onClick={() => setMode(mode === 'create' ? 'join' : 'create')}
+                style={{ color: '#00E5FF', fontSize: '13px', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+              >
+                {mode === 'create' ? 'Have a code? Join a free room' : 'Create a free room instead'}
+              </button>
+            </div>
+          )}
 
           {/* This was previously mislabeled "Room name" and bound to
               playerName — rooms don't have names, only auto-generated
@@ -259,7 +278,7 @@ function Lobby() {
             </div>
           )}
 
-          {mode === 'create' && (
+          {mode === 'create' && !free && (
             <div style={{ marginBottom: '24px' }}>
               <p
                 style={{
@@ -362,7 +381,7 @@ function Lobby() {
           </motion.button>
           <div>
             <button
-              onClick={() => setMode('select')}
+              onClick={() => { setMode('select'); setFree(false) }}
               style={{
                 padding: '10px 28px',
                 fontSize: '14px',
@@ -680,6 +699,26 @@ function Lobby() {
               >
                 Play Solo
               </motion.button>
+              <motion.button
+                onClick={() => { setFree(true); setMode('create') }}
+                style={{
+                  padding: '14px 44px',
+                  fontSize: '15px',
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  backgroundColor: 'transparent',
+                  border: '1px solid rgba(0,229,255,0.35)',
+                  borderRadius: '12px',
+                  color: '#00E5FF',
+                  cursor: 'pointer',
+                  marginTop: '12px',
+                }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                Free Room with Friends
+              </motion.button>
               <InvitePanel onNoxAdded={amount => setBalance(b => b + amount)} />
               <div style={{ marginTop: '16px' }}>
                 <AddMiniAppButton />
@@ -760,6 +799,28 @@ function Lobby() {
               >
                 Play as Guest
               </button>
+            </div>
+            <div style={{ marginTop: '12px' }}>
+              <motion.button
+                onClick={() => { setFree(true); setMode('create') }}
+                style={{
+                  padding: '14px 44px',
+                  fontSize: '15px',
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  backgroundColor: 'transparent',
+                  border: '1px solid rgba(0,229,255,0.35)',
+                  borderRadius: '12px',
+                  color: '#00E5FF',
+                  cursor: 'pointer',
+                  marginTop: '0px',
+                }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                Free Room with Friends
+              </motion.button>
             </div>
             <div style={{ marginTop: '16px' }}>
               <AddMiniAppButton />
