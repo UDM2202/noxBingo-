@@ -17,8 +17,8 @@ import InvitePanel from '../components/InvitePanel'
 
 function Lobby() {
   usePageMeta(
-    'NoxBingo — Solana Bingo Game, Win Real OREN Crypto',
-    'Play crypto bingo on Solana and win real OREN tokens. Connect your wallet, join a room, and play bingo for real money prizes on NoxBingo.',
+    'NoxBingo — Solana Bingo Game, Win Real OREN Crypto | Nox Games',
+    'Play crypto bingo on Solana and win real OREN tokens. Connect your wallet, join a room, and play bingo for real money prizes on NoxBingo by Nox Games.',
     '/'
   )
   const navigate = useNavigate()

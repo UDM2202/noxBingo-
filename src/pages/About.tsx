@@ -59,8 +59,8 @@ const FAQ: { q: string; a: string }[] = [
 
 function About() {
   usePageMeta(
-    'About NoxBingo — Online Bingo on Solana',
-    'NoxBingo is an online 75-ball bingo game on Solana. Pay for cards with SOL or OREN, play solo or multiplayer, and get prizes paid automatically in OREN to your wallet.',
+    'About NoxBingo — Online Bingo on Solana | Nox Games',
+    'NoxBingo by Nox Games is an online 75-ball bingo game on Solana. Pay for cards with SOL or OREN, play solo or multiplayer, and get prizes paid automatically in OREN to your wallet.',
     '/about'
   );
 
